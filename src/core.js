@@ -1254,6 +1254,14 @@ PS.serializeLatex = function serializeLatex(model) {
   return out.join('\n');
 };
 
+/** Some lines alone, for the clipboard: parsePasted() reads them back. */
+PS.serializeLines = function serializeLines(nodes) {
+  const out = ['\\begin{algorithmic}'];
+  emitNodes(nodes, 1, out);
+  out.push('\\end{algorithmic}');
+  return out.join('\n');
+};
+
 // Unicode a builder field may hold → TeX that pdfLaTeX accepts in text and math.
 const UNICODE_TEX = {
   '≤': '\\le', '≥': '\\ge', '≠': '\\ne', '∞': '\\infty', '∈': '\\in', '∉': '\\notin', '∪': '\\cup', '∩': '\\cap',

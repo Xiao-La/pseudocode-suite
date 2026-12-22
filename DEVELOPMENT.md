@@ -10,6 +10,8 @@ pseudocode-suite/
 ├── versions.json      ← 插件版本 → 最低 Obsidian 版本
 ├── build.py           ← 拼接 src/ → main.js，内嵌字体 → styles.css
 ├── src/
+│   ├── i18n.js        ← 界面语言：T('英文') 在中文界面下给出 zh.js 里的译文
+│   ├── zh.js          ← 中文界面文字（test-i18n.js 检查没有遗漏）
 │   ├── core.js        ← AST、LaTeX 解析 / 生成、打字识别（typedLine）、纯文本粘贴解析（parsePlain）
 │   ├── render.js      ← 渲染器（AST → DOM）
 │   ├── builder.js     ← 可视化搭建器（含提示面板、底部提示）
@@ -28,7 +30,7 @@ pseudocode-suite/
 
 ```bash
 python3 build.py
-for t in core render main builder; do node tests/test-$t.js; done
+for t in core render main builder i18n; do node tests/test-$t.js; done
 ```
 
 本地开发：仓库在 `~/Code/Obsidian/pseudocode-suite`，两个库的 `.obsidian/plugins/pseudocode-suite` 都是指向它的符号链接；改完 `python3 build.py`，在 Obsidian 里重载插件即可。`data.json`（设置）不进仓库。

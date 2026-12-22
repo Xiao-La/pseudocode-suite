@@ -25,6 +25,7 @@ HEADER = """/*
 const {
   Plugin,
   Modal,
+  Scope,
   Menu,
   Notice,
   MarkdownRenderer,
@@ -43,7 +44,7 @@ const {
 
 """
 
-ORDER = ["core.js", "render.js", "builder.js", "main.js"]
+ORDER = ["i18n.js", "zh.js", "core.js", "render.js", "builder.js", "main.js"]
 
 # Obsidian installs only main.js, manifest.json and styles.css, so the fonts
 # (subsets made by tools/make-fonts.py) are embedded as data URIs.

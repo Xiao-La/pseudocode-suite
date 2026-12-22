@@ -11,6 +11,8 @@ Write algorithms the way *Introduction to Algorithms* (CLRS) prints them, withou
 
 [中文说明](README.zh-CN.md)
 
+The interface follows Obsidian's language: English, or Chinese when Obsidian runs in Chinese.
+
 ## Getting started
 
 1. Open a note and run **Insert pseudocode block** from the command palette, or click the ribbon icon. The builder opens.
@@ -57,7 +59,7 @@ Conversions only happen when you type the keyword, so editing old text that happ
 
 | Key | Action |
 |---|---|
-| <kbd>Enter</kbd> | New line. On a block head: the first line inside it. On an empty last line: leave the block. |
+| <kbd>Enter</kbd> | New line; in the middle of a line, split it. On a block head: the first line inside it. On an empty last line: leave the block. |
 | <kbd>Shift</kbd>+<kbd>Enter</kbd> | New line after the current one, even on a block head. |
 | <kbd>Backspace</kbd> | On an empty line: delete it. At the start of a block head: turn it back into a plain line (its contents stay). |
 | <kbd>Tab</kbd> / <kbd>Shift</kbd>+<kbd>Tab</kbd> | Indent into the block above / outdent (also <kbd>Ctrl/Cmd</kbd>+<kbd>]</kbd> / <kbd>[</kbd>). |
@@ -67,6 +69,7 @@ Conversions only happen when you type the keyword, so editing old text that happ
 | <kbd>Ctrl/Cmd</kbd>+<kbd>Shift</kbd>+<kbd>D</kbd> / <kbd>K</kbd> | Duplicate / delete the line. |
 | <kbd>Ctrl/Cmd</kbd>+<kbd>Z</kbd>, <kbd>Ctrl/Cmd</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd> | Undo, redo. |
 | <kbd>Ctrl/Cmd</kbd>+<kbd>Enter</kbd> | Save and close. |
+| <kbd>Shift</kbd>+<kbd>↑</kbd> / <kbd>↓</kbd>, <kbd>Shift</kbd>+click | Select several lines. The keys above then move, indent, duplicate or delete them together; <kbd>Ctrl/Cmd</kbd>+<kbd>C</kbd> / <kbd>X</kbd> copies or cuts them, <kbd>Esc</kbd> clears the selection. |
 | <kbd>Esc</kbd> | Close (asks first if there are unsaved changes). |
 
 On phones and tablets the toolbar has **⇤** / **⇥** buttons in place of <kbd>Tab</kbd> / <kbd>Shift</kbd>+<kbd>Tab</kbd>.
@@ -202,6 +205,7 @@ node tests/test-core.js       # parser, serializer, typed lines, paste
 node tests/test-render.js     # numbering, else merge, comments, typography
 node tests/test-builder.js    # builder keys, typing shortcuts, paste, hints
 node tests/test-main.js       # locating blocks in notes, settings
+node tests/test-i18n.js       # every interface text has a Chinese one
 python3 tools/make-fonts.py   # only when changing fonts (needs fonttools, brotli)
 ```
 

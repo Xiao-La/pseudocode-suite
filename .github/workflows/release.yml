@@ -23,7 +23,7 @@ jobs:
         run: |
           python3 build.py
           git diff --exit-code main.js styles.css
-          for t in core render main builder; do node "tests/test-$t.js"; done
+          for t in core render main builder i18n; do node "tests/test-$t.js"; done
       - name: Check the tag matches manifest.json
         run: test "$(node -p "require('./manifest.json').version")" = "${GITHUB_REF_NAME}"
       - name: Attest build provenance

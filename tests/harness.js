@@ -27,10 +27,11 @@ function loadPS() {
 function loadBuilder() {
   const scope = { exports: {} };
   class Modal { constructor(app) { this.app = app; } }
+  class Scope { register() {} }
   class Menu {}
-  new Function('module', 'document', 'MarkdownRenderer', 'Modal', 'Menu', 'setIcon', 'window',
-    `${read('core.js')}\n${read('render.js')}\n${read('builder.js')}\nmodule.exports = PS;`)(
-    scope, fakeDocument, { render: async () => {} }, Modal, Menu, () => {}, { setTimeout: () => 0 },
+  new Function('module', 'document', 'MarkdownRenderer', 'Modal', 'Scope', 'Menu', 'setIcon', 'window',
+    `${read('i18n.js')}\n${read('zh.js')}\n${read('core.js')}\n${read('render.js')}\n${read('builder.js')}\nmodule.exports = PS;`)(
+    scope, fakeDocument, { render: async () => {} }, Modal, Scope, Menu, () => {}, { setTimeout: () => 0 },
   );
   return scope.exports;
 }
@@ -41,7 +42,7 @@ function loadMain() {
   class Stub {}
   new Function(
     'module', 'Plugin', 'PluginSettingTab', 'Setting', 'Notice', 'TFile', 'MarkdownView', 'MarkdownRenderChild', 'Component', 'setIcon', 'PS',
-    `${read('main.js')}\nmodule.exports = { scanFences, locateFence, prefixed, CSS_LENGTH, codeFenceAt, blockBetween, unquoted, Main: PseudocodeSuitePlugin };`,
+    `${read('i18n.js')}\n${read('zh.js')}\n${read('main.js')}\nmodule.exports = { scanFences, locateFence, prefixed, CSS_LENGTH, codeFenceAt, blockBetween, unquoted, Main: PseudocodeSuitePlugin };`,
   )(scope, Stub, Stub, Stub, Stub, Stub, Stub, Stub, Stub, () => {}, {});
   return scope.exports;
 }

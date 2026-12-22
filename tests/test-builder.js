@@ -394,6 +394,91 @@ const lastState = (modal) => {
   eq(press(m, loop.body[1], 'ArrowDown', { isComposing: true }), false, '… and so do the arrows');
 }
 
+/* ---- several lines ---- */
+const FIVE = ['a', 'b', 'c', 'd', 'e'].map((x) => `\\State $${x}$`).join('\n');
+const texts = (m) => tree(m).join(' ');
+const inRange = (m) => { const r = m.rangeInfo(); return r ? r.nodes.map((n) => n.text || n.type).join('') : ''; };
+{
+  const m = open(FIVE);
+  const down = () => press(m, find(m, 'b'), 'ArrowDown', { shiftKey: true });
+  down();
+  eq(inRange(m), 'bc', 'Shift+Down selects this line and the next');
+  down();
+  eq(inRange(m), 'bcd', '… and one more');
+  press(m, find(m, 'b'), 'ArrowUp', { shiftKey: true });
+  eq(inRange(m), 'bc', 'Shift+Up takes one back');
+  press(m, find(m, 'b'), 'ArrowDown', { altKey: true });
+  eq(texts(m), 'a d b c e', 'Alt+Down moves them together');
+  eq(inRange(m), 'bc', '… still selected');
+  press(m, find(m, 'b'), 'ArrowUp', { altKey: true });
+  press(m, find(m, 'b'), 'ArrowUp', { altKey: true });
+  press(m, find(m, 'b'), 'ArrowUp', { altKey: true });
+  eq(texts(m), 'b c a d e', 'to the top and no further');
+  m.undo();
+  eq(texts(m), 'a b c d e', 'one undo step per move');
+  eq(inRange(m), '', 'undo clears the selection');
+}
+{
+  const m = open(LOOP);
+  press(m, find(m, 'b = 2'), 'ArrowDown', { shiftKey: true });
+  press(m, find(m, 'b = 2'), 'Tab');
+  eq(tree(m), ['while i > 0', '  a = 1', '  b = 2', '  c = 3'], 'Tab indents both');
+  press(m, find(m, 'b = 2'), 'Tab', { shiftKey: true });
+  eq(tree(m), ['while i > 0', '  a = 1', 'b = 2', 'c = 3'], 'Shift+Tab brings both back');
+  press(m, find(m, 'b = 2'), 'd', { metaKey: true, shiftKey: true });
+  eq(tree(m), ['while i > 0', '  a = 1', 'b = 2', 'c = 3', 'b = 2', 'c = 3'], 'duplicate both');
+  press(m, find(m, 'b = 2'), 'Backspace');
+  eq(tree(m), ['while i > 0', '  a = 1', 'b = 2', 'c = 3'], 'Backspace deletes the selected copies');
+  // from inside the loop past its end: the loop as a whole
+  press(m, find(m, 'a = 1'), 'ArrowDown', { shiftKey: true });
+  eq(inRange(m), 'while', 'past the end of a body: the whole block');
+  press(m, find(m, 'a = 1'), 'ArrowDown', { shiftKey: true });
+  eq(inRange(m), 'whileb = 2', '… and on from there');
+  press(m, find(m, 'a = 1'), 'x');
+  eq(inRange(m), '', 'typing clears the selection');
+  ok(press(m, find(m, 'b = 2'), 'ArrowDown', { shiftKey: true }) && m.range && m.escapeInside() && !m.range, 'Escape clears it');
+  ok(!m.escapeInside(), 'without a selection Escape closes the builder');
+}
+{
+  // Shift+click across depths
+  const m = open(LOOP);
+  m.selected = { id: find(m, 'a = 1').id };
+  m.extendTo(find(m, 'b = 2').id);
+  eq(inRange(m), 'whileb = 2', 'Shift+click takes whole blocks');
+  // copy, then paste into another line
+  let copied = '';
+  PS.copyText = (text) => { copied = text; };
+  press(m, find(m, 'a = 1'), 'c', { metaKey: true });
+  const n = open('\\State $z$');
+  n.pasteLines({ node: n.model.nodes[0], kind: 'node' }, copied);
+  eq(tree(n), ['z', 'while i > 0', '  a = 1', 'b = 2'], 'copied lines paste into another builder');
+  press(m, find(m, 'a = 1'), 'x', { metaKey: true });
+  eq(tree(m), ['c = 3'], 'cut');
+}
+
+/* ---- Enter inside a line ---- */
+{
+  const m = open('\\State $x = 1 y = 2$ \\Comment{note}');
+  press(m, m.model.nodes[0], 'Enter', {}, { caret: 5 });
+  eq(tree(m), ['x = 1', 'y = 2 // note'], 'Enter splits the line, the comment follows the end');
+  m.undo();
+  eq(tree(m), ['x = 1 y = 2 // note'], '… one undo step');
+  press(m, m.model.nodes[0], 'Enter', {}, { caret: 0 });
+  eq(tree(m), ['·', 'x = 1 y = 2 // note'], 'Enter at the start opens a line above');
+  press(m, m.model.nodes[1], 'Enter', { shiftKey: true }, { caret: 5 });
+  eq(tree(m), ['·', 'x = 1 y = 2 // note', '·'], 'Shift+Enter: a new line below, nothing is cut');
+}
+{
+  const m = open("\\State 把 x 放进 Q");
+  const node = m.model.nodes[0];
+  press(m, node, 'Enter', {}, { caret: node.text.indexOf('放') });
+  eq(m.model.nodes.map((n) => [n.text, n.textMath]), [['把 x', false], ['放进 Q', false]], 'prose stays prose');
+  const t = open('\\State $\\frac{a b}{c}$');
+  const f = t.model.nodes[0];
+  press(t, f, 'Enter', {}, { caret: f.text.indexOf(' b') });
+  eq(t.model.nodes.length === 2 && t.model.nodes[0].text, f.text, 'no cut through LaTeX');
+}
+
 /* ---- a second click on Save ---- */
 (async () => {
   const m = open('\\State $a$');

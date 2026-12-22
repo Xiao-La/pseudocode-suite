@@ -7,7 +7,7 @@
   const HISTORY_LIMIT = 100;
   // Phones and tablets: no Tab key, so indenting goes through buttons and the ⋯ menu.
   const TOUCH = typeof Platform !== 'undefined' && !!Platform.isMobile;
-  const INDENT_HINT = TOUCH ? '⇥ / ⇤ buttons: indent / outdent' : `Tab / ${SHIFT}Tab: indent / outdent`;
+  const INDENT_HINT = T(TOUCH ? '⇥ / ⇤ buttons: indent / outdent' : `Tab / ${SHIFT}Tab: indent / outdent`);
   // The focused window's document (the builder may open in a popout window).
   const activeDoc = () => (typeof activeDocument !== 'undefined' ? activeDocument : document);
 
@@ -18,9 +18,9 @@
   PS.copyText = async function copyText(text, message) {
     try {
       await navigator.clipboard.writeText(text);
-      new Notice(message || 'Copied');
+      new Notice(T(message || 'Copied'));
     } catch (error) {
-      new Notice(`Could not copy: ${error && error.message ? error.message : error}`);
+      new Notice(T(`Could not copy: ${error && error.message ? error.message : error}`));
     }
   };
 
@@ -56,98 +56,100 @@
   /* Row layouts. A part is a literal word, an input ({ key }) or a select. */
   const field = (key, placeholder, math = true) => ({ key, placeholder, math });
   const ROWS = {
-    state: { chip: 'statement', parts: [field('text', 'x = Extract-Min(Q), or start with if / for / while / else / return …')] },
-    require: { chip: 'require', parts: [field('text', 'input, e.g. A, n')] },
-    ensure: { chip: 'ensure', parts: [field('text', 'output, e.g. A is sorted')] },
-    return: { chip: 'return', parts: [field('text', 'value, e.g. Merge-Sort(A, p, r)')] },
-    print: { chip: 'print', parts: [field('text', 'value')] },
+    state: { chip: T('statement'), parts: [field('text', T('x = Extract-Min(Q), or start with if / for / while / else / return …'))] },
+    require: { chip: 'require', parts: [field('text', T('input, e.g. A, n'))] },
+    ensure: { chip: 'ensure', parts: [field('text', T('output, e.g. A is sorted'))] },
+    return: { chip: 'return', parts: [field('text', T('value, e.g. Merge-Sort(A, p, r)'))] },
+    print: { chip: 'print', parts: [field('text', T('value'))] },
     break: { chip: 'break', parts: [] },
     continue: { chip: 'continue', parts: [] },
-    call: { chip: 'call', parts: [field('name', 'procedure name', false), '(', field('args', 'args, e.g. A, i'), ')'] },
-    raw: { chip: 'raw', parts: [field('text', 'unrecognized raw line', false)] },
-    statex: { chip: 'text', parts: [field('text', 'unnumbered line, e.g. \\textbf{Phase 1}; empty for a blank line', false)] },
-    counter: { chip: 'line no.', parts: ['next line is number', field('value', 'e.g. 5', false)], noComment: true },
+    call: { chip: 'call', parts: [field('name', T('procedure name'), false), '(', field('args', T('args, e.g. A, i')), ')'] },
+    raw: { chip: T('raw'), parts: [field('text', T('unrecognized raw line'), false)] },
+    statex: { chip: T('text'), parts: [field('text', T('unnumbered line, e.g. \\textbf{Phase 1}; empty for a blank line'), false)] },
+    counter: { chip: T('line no.'), parts: [T('next line is number'), field('value', T('e.g. 5'), false)], noComment: true },
     loop: { chip: 'loop', parts: [] },
-    switch: { chip: 'switch', parts: [field('cond', 'value, e.g. op')] },
-    case: { chip: 'case', parts: [field('value', 'value, e.g. 1')] },
+    switch: { chip: 'switch', parts: [field('cond', T('value, e.g. op'))] },
+    case: { chip: 'case', parts: [field('value', T('value, e.g. 1'))] },
     default: { chip: 'default', parts: [] },
-    comment: { chip: '//', parts: [field('text', 'comment text', false)], noComment: true },
-    while: { chip: 'while', parts: [field('cond', 'condition, e.g. i > 0 and A[i] > key')] },
-    forall: { chip: 'for each', parts: [field('init', 'element in set, e.g. v in G.V')] },
+    comment: { chip: '//', parts: [field('text', T('comment text'), false)], noComment: true },
+    while: { chip: 'while', parts: [field('cond', T('condition, e.g. i > 0 and A[i] > key'))] },
+    forall: { chip: 'for each', parts: [field('init', T('element in set, e.g. v in G.V'))] },
     for: {
       chip: 'for',
       parts: [
-        field('init', 'start, e.g. j = 2'),
+        field('init', T('start, e.g. j = 2')),
         { select: 'downto', options: [['to', false], ['downto', true]] },
-        field('bound', 'end, e.g. n'),
+        field('bound', T('end, e.g. n')),
       ],
     },
     parfor: {
       chip: 'parallel for',
       parts: [
-        field('init', 'start, e.g. i = 1'),
+        field('init', T('start, e.g. i = 1')),
         { select: 'downto', options: [['to', false], ['downto', true]] },
-        field('bound', 'end, e.g. n'),
+        field('bound', T('end, e.g. n')),
       ],
     },
     function: {
       chip: 'procedure',
       parts: [
         { select: 'kind', options: [['Procedure', 'Procedure'], ['Function', 'Function']] },
-        field('name', 'name, e.g. Max-Heapify', false),
-        '(', field('args', 'args, e.g. A, x'), ')',
+        field('name', T('name, e.g. Max-Heapify'), false),
+        '(', field('args', T('args, e.g. A, x')), ')',
       ],
     },
   };
 
   const PRIMARY_INSERTS = [
-    ['Statement', 'state'], ['If', 'if'], ['For', 'for'], ['While', 'while'],
-    ['Return', 'return'], ['Call', 'call'], ['Procedure', 'function'],
+    [T('Statement'), 'state'], [T('If'), 'if'], [T('For'), 'for'], [T('While'), 'while'],
+    [T('Return'), 'return'], [T('Call'), 'call'], [T('Procedure'), 'function'],
   ];
   const MORE_INSERTS = [
-    ['For each', 'forall'], ['Repeat … until', 'repeat'], ['Loop', 'loop'], ['Parallel for', 'parfor'],
-    ['Switch', 'switch'], ['Case', 'case'], ['Default case', 'default'],
-    ['Require', 'require'], ['Ensure', 'ensure'], ['Break', 'break'], ['Continue', 'continue'], ['Print', 'print'],
-    ['Comment line', 'comment'], ['Unnumbered line', 'statex'], ['Set line number', 'counter'],
+    [T('For each'), 'forall'], [T('Repeat … until'), 'repeat'], [T('Loop'), 'loop'], [T('Parallel for'), 'parfor'],
+    [T('Switch'), 'switch'], [T('Case'), 'case'], [T('Default case'), 'default'],
+    [T('Require'), 'require'], [T('Ensure'), 'ensure'], [T('Break'), 'break'], [T('Continue'), 'continue'], [T('Print'), 'print'],
+    [T('Comment line'), 'comment'], [T('Unnumbered line'), 'statex'], [T('Set line number'), 'counter'],
   ];
 
   /* ---- help ---- */
 
   // [example(s), what it does]. Examples render as code; ' · ' separates several.
   const HELP_TYPING = [
-    ['if x > 0', 'An if block (then, :, { and brackets are fine too)'],
-    ['else · else if y < 0', 'A branch of the if above'],
-    ['for i = 1 to n', 'A for loop: typing “ to ” or “ downto ” jumps to the end value'],
-    ['for each v in G.V', 'A for-each loop'],
-    ['while i > 0 · repeat · until done · loop', 'Loops; until closes the repeat above'],
-    ['parallel for i = 1 to n', 'A parallel loop (CLRS multithreading); spawn and sync are bold'],
-    ['switch x · case 1: · default:', 'A switch and its cases'],
-    ['return x · break · continue', 'Statements'],
-    ['procedure Max-Heapify(A, i)', 'A procedure: typing ( jumps to the parameters'],
-    ['// note', 'A comment line; x = 0 // note adds a comment to a line'],
-    ['end · }', 'Leaves the block (so does Enter on an empty last line)'],
-    ['如果 · 否则 · 对于 i = 1 到 n · 当 · 返回', 'Chinese keywords work too (重复 / 直到, 跳出, 继续, 过程 …)'],
+    ['if x > 0', T('An if block (then, :, { and brackets are fine too)')],
+    ['else · else if y < 0', T('A branch of the if above')],
+    ['for i = 1 to n', T('A for loop: typing “ to ” or “ downto ” jumps to the end value')],
+    ['for each v in G.V', T('A for-each loop')],
+    ['while i > 0 · repeat · until done · loop', T('Loops; until closes the repeat above')],
+    ['parallel for i = 1 to n', T('A parallel loop (CLRS multithreading); spawn and sync are bold')],
+    ['switch x · case 1: · default:', T('A switch and its cases')],
+    ['return x · break · continue', T('Statements')],
+    ['procedure Max-Heapify(A, i)', T('A procedure: typing ( jumps to the parameters')],
+    ['// note', T('A comment line; x = 0 // note adds a comment to a line')],
+    ['end · }', T('Leaves the block (so does Enter on an empty last line)')],
+    ['如果 · 否则 · 对于 i = 1 到 n · 当 · 返回', T('Chinese keywords work too (重复 / 直到, 跳出, 继续, 过程 …)')],
   ];
   const HELP_KEYS = [
-    ['Enter', 'New line (inside a block head: its first line)'],
-    ['Backspace', 'On an empty line: delete it. At the start of a block head: back to a plain line'],
-    [TOUCH ? '⇥ · ⇤' : `Tab · ${SHIFT}Tab`, 'Indent · outdent'],
-    [`${ALT}↑ · ${ALT}↓`, 'Move the line'],
-    ['↑ · ↓', 'Previous · next field'],
-    [`${MOD}/`, 'Show or hide the comment field'],
-    [`${MOD}${SHIFT}D · ${MOD}${SHIFT}K`, 'Duplicate · delete the line'],
-    [`${MOD}Z · ${MOD}${SHIFT}Z`, 'Undo · redo (also undoes an automatic conversion)'],
-    [`${MOD}Enter`, 'Save'],
+    ['Enter', T('New line (inside a block head: its first line). In the middle of a line: split it')],
+    [`${SHIFT}↑ · ${SHIFT}↓`, T(`Select several lines (or ${SHIFT}click): move, indent, copy, duplicate and delete them together`)],
+    [`${MOD}C · ${MOD}X`, T('With several lines selected: copy · cut (paste them into any line)')],
+    ['Backspace', T('On an empty line: delete it. At the start of a block head: back to a plain line')],
+    [TOUCH ? '⇥ · ⇤' : `Tab · ${SHIFT}Tab`, T('Indent · outdent')],
+    [`${ALT}↑ · ${ALT}↓`, T('Move the line')],
+    ['↑ · ↓', T('Previous · next field')],
+    [`${MOD}/`, T('Show or hide the comment field')],
+    [`${MOD}${SHIFT}D · ${MOD}${SHIFT}K`, T('Duplicate · delete the line')],
+    [`${MOD}Z · ${MOD}${SHIFT}Z`, T('Undo · redo (also undoes an automatic conversion)')],
+    [`${MOD}Enter`, T('Save')],
   ];
   const HELP_MATH = [
-    ['A[1..n]', 'Range dots'],
-    ['<= · >= · != · ==', '≤ · ≥ · ≠ · comparison (a single = is assignment)'],
-    ['NIL · TRUE · FALSE', 'Constants, in small caps'],
-    ['Insertion-Sort(A)', 'Calls: capitalized names with ( are set in small caps'],
-    ['key · heap-size · heap_size', 'Variable names in italic, as in CLRS'],
-    ['floor(n/2) · ceil(x) · sqrt(n) · abs(x)', '⌊n/2⌋ · ⌈x⌉ · √n · |x|'],
-    ['inf · None · n**2 · !done', '∞ · NIL · n² · not done'],
-    ['i % 2 · S ∪ {u} · cost $5', 'Written as typed: no need to escape TeX characters'],
+    ['A[1..n]', T('Range dots')],
+    ['<= · >= · != · ==', T('≤ · ≥ · ≠ · comparison (a single = is assignment)')],
+    ['NIL · TRUE · FALSE', T('Constants, in small caps')],
+    ['Insertion-Sort(A)', T('Calls: capitalized names with ( are set in small caps')],
+    ['key · heap-size · heap_size', T('Variable names in italic, as in CLRS')],
+    ['floor(n/2) · ceil(x) · sqrt(n) · abs(x)', T('⌊n/2⌋ · ⌈x⌉ · √n · |x|')],
+    ['inf · None · n**2 · !done', T('∞ · NIL · n² · not done')],
+    ['i % 2 · S ∪ {u} · cost $5', T('Written as typed: no need to escape TeX characters')],
   ];
 
   function renderHelp(parent) {
@@ -164,52 +166,52 @@
         list.createDiv({ cls: 'pb-help-text', text });
       });
     };
-    section('Type at the start of a line', HELP_TYPING);
-    section('Keys', HELP_KEYS, false);
-    section('Writing expressions', HELP_MATH);
+    section(T('Type at the start of a line'), HELP_TYPING);
+    section(T('Keys'), HELP_KEYS, false);
+    section(T('Writing expressions'), HELP_MATH);
     parent.createDiv({
       cls: 'pb-help-note',
-      text: 'Paste several lines (Python, C, Java or Pascal, CLRS with line numbers, Chinese pseudocode, or algorithmicx LaTeX) into any line or the title to import them as rows.',
+      text: T('Paste several lines (Python, C, Java or Pascal, CLRS with line numbers, Chinese pseudocode, or algorithmicx LaTeX) into any line or the title to import them as rows.'),
     });
     parent.createDiv({
       cls: 'pb-help-note',
-      text: 'The ⋯ menu of a line can highlight it or give it a label; write \\ref{label} in any line or comment to show that line’s number.',
+      text: T('The ⋯ menu of a line can highlight it or give it a label; write \\ref{label} in any line or comment to show that line’s number.'),
     });
   }
 
   /** The footer hint for a focused field. */
   function hintFor(node, kind, key, value, nested) {
     const empty = !String(value || '').trim();
-    if (key === 'caption') return 'Enter or ↓: go to the first line · Paste several lines here to import them';
-    if (key === 'comment') return `Enter: new line · ${MOD}/ on an empty comment removes it`;
-    if (kind === 'until') return 'Enter: new line after the loop';
+    if (key === 'caption') return T('Enter or ↓: go to the first line · Paste several lines here to import them');
+    if (key === 'comment') return T(`Enter: new line · ${MOD}/ on an empty comment removes it`);
+    if (kind === 'until') return T('Enter: new line after the loop');
     switch (node && node.type) {
       case 'state':
-        if (!empty) return TOUCH ? `Enter: new line · type “ // ” to add a comment · ${INDENT_HINT}` : `Enter: new line · type “ // ” to add a comment · ${INDENT_HINT} · ${ALT}↑↓: move`;
-        return nested
+        if (!empty) return T(TOUCH ? `Enter: new line · type “ // ” to add a comment · ${INDENT_HINT}` : `Enter: new line · type “ // ” to add a comment · ${INDENT_HINT} · ${ALT}↑↓: move`);
+        return T(nested
           ? 'Type if / for / while / else / return / // … to make a block · Enter on this empty line leaves the block · Backspace deletes it'
-          : 'Type if / for / while / repeat / return / procedure / // … to make a block · or paste several lines';
+          : 'Type if / for / while / repeat / return / procedure / // … to make a block · or paste several lines');
       case 'if':
-        return 'Enter: first line inside · type else or else if on a line below to add a branch';
+        return T('Enter: first line inside · type else or else if on a line below to add a branch');
       case 'for':
-        if (node.all || key === 'bound') return 'Enter: first line inside the loop';
-        return 'Type “ to ” or “ downto ” to jump to the end value · “each v in S” makes a for-each loop';
+        if (node.all || key === 'bound') return T('Enter: first line inside the loop');
+        return T('Type “ to ” or “ downto ” to jump to the end value · “each v in S” makes a for-each loop');
       case 'while':
-        return 'Enter: first line inside the loop';
+        return T('Enter: first line inside the loop');
       case 'function':
-        return key === 'name' ? 'Type ( to jump to the parameters' : 'Enter: first line of the procedure';
+        return T(key === 'name' ? 'Type ( to jump to the parameters' : 'Enter: first line of the procedure');
       case 'call':
-        return key === 'name' ? 'Type ( to jump to the arguments' : 'Enter: new line';
+        return T(key === 'name' ? 'Type ( to jump to the arguments' : 'Enter: new line');
       case 'switch':
-        return 'Enter: first line inside · type case 1: or default: to add cases';
+        return T('Enter: first line inside · type case 1: or default: to add cases');
       case 'case':
-        return 'Enter: first line of this case · type case or default on a line below for the next one';
+        return T('Enter: first line of this case · type case or default on a line below for the next one');
       case 'counter':
-        return 'The number the next line gets (as \\setcounter{ALG@line} in LaTeX)';
+        return T('The number the next line gets (as \\setcounter{ALG@line} in LaTeX)');
       case 'statex':
-        return 'An unnumbered line: a heading, or empty for a blank line';
+        return T('An unnumbered line: a heading, or empty for a blank line');
       default:
-        return TOUCH ? `Enter: new line · ${INDENT_HINT}` : `Enter: new line · ${INDENT_HINT} · ${MOD}Z: undo · ${MOD}Enter: save`;
+        return T(TOUCH ? `Enter: new line · ${INDENT_HINT}` : `Enter: new line · ${INDENT_HINT} · ${MOD}Z: undo · ${MOD}Enter: save`);
     }
   }
 
@@ -271,8 +273,8 @@
         this.onSubmit(input.value.trim());
         this.close();
       };
-      buttons.createEl('button', { text: 'Cancel' }).addEventListener('click', () => this.close());
-      buttons.createEl('button', { cls: 'mod-cta', text: 'OK' }).addEventListener('click', submit);
+      buttons.createEl('button', { text: T('Cancel') }).addEventListener('click', () => this.close());
+      buttons.createEl('button', { cls: 'mod-cta', text: T('OK') }).addEventListener('click', submit);
       input.addEventListener('keydown', (event) => {
         if (event.key === 'Enter' && !event.isComposing) {
           event.preventDefault();
@@ -302,6 +304,7 @@
       this.redoStack = [];
       this.typingKey = null;
       this.selected = null; // { id, slot }
+      this.range = null; // several lines: { anchor, head }, ids of two lines of the same body
       this.pendingFocus = null; // focus key to restore after the next render
       this.pendingCaret = null; // caret for it: a position or 'end' (else: select all)
       this.collapsed = new Set();
@@ -314,11 +317,28 @@
       this.forceClose = false;
       // Converting text: saving always writes the block, even with nothing edited.
       this.alwaysDirty = !!options.dirty;
+      // Obsidian sees Escape before the page does, and its own handler closes the panel: a
+      // scope of our own lets Escape first close what is open inside.
+      const outer = this.scope;
+      this.scope = new Scope(outer && outer.parent);
+      if (this.scope.setTabFocusContainerEl) this.scope.setTabFocusContainerEl(this.containerEl);
+      this.scope.register([], 'Escape', (event) => {
+        if (event.isComposing) return undefined; // the input method's
+        if (!this.escapeInside()) this.close();
+        return false;
+      });
+    }
+
+    /** Escape: selected lines first. False when only the builder is left to close. */
+    escapeInside() {
+      if (!this.range) return false;
+      this.setRange(null);
+      return true;
     }
 
     onOpen() {
       this.modalEl.addClass('pb-modal');
-      this.titleEl.setText('Pseudocode builder');
+      this.titleEl.setText(T('Pseudocode builder'));
       this.buildLayout();
       this.renderTree();
       this.renderPreview();
@@ -329,6 +349,8 @@
       window.setTimeout(() => {
         const first = this.listEl.querySelector('input.pb-input');
         (first || this.captionInput).focus();
+        // at the end: Enter goes on after the line
+        if (first) first.setSelectionRange(first.value.length, first.value.length);
         this.updateHint();
       }, 0);
     }
@@ -352,12 +374,12 @@
         return;
       }
       new ConfirmModal(this.app, {
-        title: 'Discard changes?',
-        message: 'This pseudocode block has unsaved changes.',
+        title: T('Discard changes?'),
+        message: T('This pseudocode block has unsaved changes.'),
         choices: [
-          { label: 'Keep editing', run: () => {} },
-          { label: 'Discard', cls: 'mod-warning', run: () => this.closeNow() },
-          { label: 'Save', cls: 'mod-cta', run: () => this.save() },
+          { label: T('Keep editing'), run: () => {} },
+          { label: T('Discard'), cls: 'mod-warning', run: () => this.closeNow() },
+          { label: T('Save'), cls: 'mod-cta', run: () => this.save() },
         ],
       }).open();
     }
@@ -377,10 +399,10 @@
       const right = wrap.createDiv('pb-right');
 
       const captionRow = left.createDiv('pb-caption');
-      captionRow.createSpan({ cls: 'pb-chip', text: 'title' });
+      captionRow.createSpan({ cls: 'pb-chip', text: T('title') });
       this.captionInput = captionRow.createEl('input', {
         cls: 'pb-input',
-        attr: { type: 'text', placeholder: 'Algorithm title (optional)' },
+        attr: { type: 'text', placeholder: T('Algorithm title (optional)') },
       });
       this.captionInput.value = this.model.caption || '';
       this.captionInput.addEventListener('input', () => {
@@ -408,7 +430,7 @@
         const button = toolbar.createEl('button', { text: `+ ${label}` });
         button.addEventListener('click', () => this.insertNode(newNode(type)));
       });
-      const more = toolbar.createEl('button', { text: 'More…', attr: { 'aria-label': 'More statement types' } });
+      const more = toolbar.createEl('button', { text: T('More…'), attr: { 'aria-label': T('More statement types') } });
       more.addEventListener('click', (event) => {
         const menu = new Menu();
         MORE_INSERTS.forEach(([label, type]) => menu.addItem((item) => item.setTitle(label).onClick(() => this.insertNode(newNode(type)))));
@@ -417,8 +439,8 @@
       if (TOUCH) {
         // No Tab key on a touch keyboard.
         const current = () => (this.selected ? this.index.get(this.selected.id) : null);
-        [['⇤', 'Outdent', (node) => this.outdent(node)], ['⇥', 'Indent', (node) => this.indent(node)]].forEach(([text, label, run]) => {
-          const button = toolbar.createEl('button', { text, attr: { 'aria-label': `${label} the selected line` } });
+        [['⇤', T('Outdent the selected line'), (node) => this.outdent(node)], ['⇥', T('Indent the selected line'), (node) => this.indent(node)]].forEach(([text, label, run]) => {
+          const button = toolbar.createEl('button', { text, attr: { 'aria-label': label } });
           button.addEventListener('mousedown', (event) => event.preventDefault()); // keep the keyboard up
           button.addEventListener('click', () => {
             const info = current();
@@ -432,19 +454,29 @@
         const row = event.target.closest('.pb-row');
         if (row) this.select(row.dataset.id, row.dataset.slot);
       });
+      this.listEl.addEventListener('mousedown', (event) => {
+        const row = event.target.closest('.pb-row');
+        if (row && event.button === 0 && event.shiftKey && this.extendTo(row.dataset.id)) {
+          event.preventDefault(); // the focus stays, no text is selected
+          return;
+        }
+        // dragging or right-clicking the selected lines keeps them
+        const kept = row && this.inRange(row.dataset.id) && (event.button !== 0 || event.target.closest('.pb-drag'));
+        if (!kept) this.setRange(null);
+      });
 
       this.previewEl = right.createDiv('pb-preview');
       const details = right.createEl('details', { cls: 'pb-latex' });
-      details.createEl('summary', { text: 'Generated LaTeX' });
+      details.createEl('summary', { text: T('Generated LaTeX') });
       this.latexEl = details.createEl('pre');
-      const copy = details.createEl('button', { cls: 'pb-copy-latex', text: 'Copy for a LaTeX document' });
-      copy.setAttribute('aria-label', 'Copy as standard algorithm / algpseudocode LaTeX, with the preamble it needs');
-      copy.addEventListener('click', () => PS.copyText(PS.exportLatex(this.model), 'LaTeX copied (preamble lines are at the top)'));
+      const copy = details.createEl('button', { cls: 'pb-copy-latex', text: T('Copy for a LaTeX document') });
+      copy.setAttribute('aria-label', T('Copy as standard algorithm / algpseudocode LaTeX, with the preamble it needs'));
+      copy.addEventListener('click', () => PS.copyText(PS.exportLatex(this.model), T('LaTeX copied (preamble lines are at the top)')));
 
       // Tips stay open until closed once (remembered in the settings).
       this.helpEl = right.createEl('details', { cls: 'pb-help' });
       this.helpEl.open = this.settings.builderTips !== false;
-      this.helpEl.createEl('summary', { text: 'Typing tips and shortcuts' });
+      this.helpEl.createEl('summary', { text: T('Typing tips and shortcuts') });
       renderHelp(this.helpEl.createDiv('pb-help-body'));
       this.helpEl.addEventListener('toggle', () => {
         if (this.saveSettings && (this.settings.builderTips !== false) !== this.helpEl.open) {
@@ -456,7 +488,7 @@
       const helpButton = footer.createEl('button', {
         cls: 'pb-help-btn',
         text: '?',
-        attr: { type: 'button', 'aria-label': 'Typing tips and shortcuts' },
+        attr: { type: 'button', 'aria-label': T('Typing tips and shortcuts') },
       });
       helpButton.addEventListener('click', () => {
         this.helpEl.open = true;
@@ -468,17 +500,17 @@
       // and moves focus before the input event reaches this listener.
       contentEl.addEventListener('focusin', () => this.updateHint());
       contentEl.addEventListener('input', () => this.updateHint());
-      footer.createEl('button', { text: 'Cancel' }).addEventListener('click', () => this.close());
-      footer.createEl('button', { cls: 'mod-cta', text: 'Save' }).addEventListener('click', () => this.save());
+      footer.createEl('button', { text: T('Cancel') }).addEventListener('click', () => this.close());
+      footer.createEl('button', { cls: 'mod-cta', text: T('Save') }).addEventListener('click', () => this.save());
     }
 
     /** Numbering for this block: the setting, always or never; and the first line number. */
     renderOptions(parent) {
       parent.empty();
       const numbering = parent.createEl('label');
-      numbering.appendText('Line numbers');
+      numbering.appendText(T('Line numbers'));
       const select = numbering.createEl('select', { cls: 'dropdown pb-select' });
-      [['Default', ''], ['Shown', 'on'], ['Hidden', 'off']].forEach(([label, value]) => {
+      [[T('Default'), ''], [T('Shown'), 'on'], [T('Hidden'), 'off']].forEach(([label, value]) => {
         const option = select.createEl('option', { text: label, value });
         const current = this.model.numbers === true ? 'on' : this.model.numbers === false ? 'off' : '';
         if (current === value) option.selected = true;
@@ -489,7 +521,7 @@
         else delete this.model.numbers;
       }));
       const startLabel = parent.createEl('label');
-      startLabel.appendText('Start at');
+      startLabel.appendText(T('Start at'));
       const start = startLabel.createEl('input', { cls: 'pb-start', attr: { type: 'number', min: '1', placeholder: '1' } });
       start.value = this.model.start ? String(this.model.start) : '';
       start.addEventListener('input', () => {
@@ -504,6 +536,13 @@
     /** Say what the keyboard does in the focused field. */
     updateHint() {
       if (!this.hintEl) return;
+      const lines = this.rangeInfo();
+      if (lines) {
+        const text = T(`Several lines selected · Tab / ${SHIFT}Tab · ${ALT}↑↓: move · ${MOD}C / ${MOD}X · ${MOD}${SHIFT}D: duplicate · Backspace: delete · Esc: clear`);
+        this.hintEl.setText(text);
+        this.hintEl.setAttribute('title', text);
+        return;
+      }
       const target = activeDoc().activeElement;
       let text = hintFor(null, null, null, '', false);
       if (target && target === this.captionInput) {
@@ -564,9 +603,10 @@
      * Run a structural change. `change` returns false when nothing happened,
      * so no-op moves don't leave empty undo steps.
      */
-    mutate(change) {
+    mutate(change, keepRange = false) {
       const before = this.snapshot();
       if (change() === false) return false;
+      if (!keepRange) this.range = null;
       this.record(before);
       this.typingKey = null;
       this.renderTree();
@@ -577,6 +617,7 @@
     restore(from, to) {
       if (!from.length) return;
       to.push(this.snapshot());
+      this.range = null;
       this.model = JSON.parse(from.pop());
       this.typingKey = null;
       const active = activeDoc().activeElement;
@@ -631,6 +672,17 @@
       if (!info) return undefined;
       const row = { node: info.node, slot: parseSlot(rowEl.dataset.slot), kind: rowEl.dataset.kind };
 
+      if (event.shiftKey && !mod && !event.altKey && (event.key === 'ArrowUp' || event.key === 'ArrowDown')) {
+        return run(() => this.extendBy(row.node, event.key === 'ArrowUp' ? -1 : 1));
+      }
+      const lines = this.rangeInfo();
+      if (lines) {
+        const act = this.rangeKey(event, mod, key);
+        if (act) return run(act);
+        // a modifier alone is the start of a shortcut; anything else goes on in the field
+        if (!['shift', 'control', 'alt', 'meta', 'escape'].includes(key)) this.setRange(null);
+      }
+
       if (event.altKey && !mod && (event.key === 'ArrowUp' || event.key === 'ArrowDown')) {
         return run(() => this.move(row.node, event.key === 'ArrowUp' ? -1 : 1));
       }
@@ -660,6 +712,212 @@
       return undefined;
     }
 
+    /* ---- several lines ---- */
+
+    /** The selected lines: { array, from, to, nodes, parent }, or null. */
+    rangeInfo() {
+      if (!this.range) return null;
+      const a = this.index.get(this.range.anchor);
+      const b = this.index.get(this.range.head);
+      if (!a || !b || a.array !== b.array) return null;
+      const from = Math.min(a.index, b.index);
+      const to = Math.max(a.index, b.index);
+      return { array: a.array, from, to, nodes: a.array.slice(from, to + 1), parent: a.parent };
+    }
+
+    /** Is this line, or a block around it, among the selected ones? */
+    inRange(id) {
+      const lines = this.rangeInfo();
+      for (let info = this.index.get(id); lines && info; info = info.parent && this.index.get(info.parent.id)) {
+        if (lines.nodes.includes(info.node)) return true;
+      }
+      return false;
+    }
+
+    setRange(anchor, head = anchor) {
+      if (!anchor && !this.range) return;
+      this.range = anchor ? { anchor, head } : null;
+      this.showRange();
+      this.updateHint();
+    }
+
+    showRange() {
+      this.listEl.querySelectorAll('.pb-row').forEach((element) => {
+        element.toggleClass('pb-in-range', this.inRange(element.dataset.id));
+      });
+    }
+
+    /** Shift+↑ / ↓: one line more or less; past the end of a body, its whole block. */
+    extendBy(node, step) {
+      const { anchor, head } = this.rangeInfo() ? this.range : { anchor: node.id, head: node.id };
+      const info = this.index.get(head);
+      if (!info) return;
+      const next = info.array[info.index + step];
+      const target = next || info.parent;
+      if (!target) return;
+      if (next && next.id === anchor) this.setRange(null); // back to one line
+      else this.setRange(next ? anchor : target.id, target.id);
+      const rows = Array.from(this.listEl.querySelectorAll('.pb-row')).filter((element) => element.dataset.id === target.id);
+      const edge = step > 0 ? rows[rows.length - 1] : rows[0];
+      if (edge) edge.scrollIntoView({ block: 'nearest' });
+    }
+
+    /** Shift+click: from the current line to this one, whole blocks where they differ in depth. */
+    extendTo(id) {
+      const start = this.rangeInfo() ? this.range.anchor : this.selected && this.selected.id;
+      if (!start || start === id) return false;
+      const path = (from) => {
+        const out = [];
+        for (let info = this.index.get(from); info; info = info.parent && this.index.get(info.parent.id)) out.push(info);
+        return out;
+      };
+      const others = path(id);
+      for (const a of path(start)) {
+        const b = others.find((info) => info.array === a.array);
+        if (b) {
+          this.setRange(a.node.id, b.node.id);
+          return true;
+        }
+      }
+      return false;
+    }
+
+    /** What a key does to the selected lines, or null. */
+    rangeKey(event, mod, key) {
+      if (event.altKey && !mod && event.key === 'ArrowUp') return () => this.moveRange(-1);
+      if (event.altKey && !mod && event.key === 'ArrowDown') return () => this.moveRange(1);
+      if ((mod && event.key === ']') || (event.key === 'Tab' && !mod && !event.altKey && !event.shiftKey)) return () => this.indentRange();
+      if ((mod && event.key === '[') || (event.key === 'Tab' && !mod && !event.altKey && event.shiftKey)) return () => this.outdentRange();
+      if (mod && !event.shiftKey && key === 'c') return () => this.copyRange();
+      if (mod && !event.shiftKey && key === 'x') return () => { this.copyRange(); this.removeRange(); };
+      if (mod && event.shiftKey && key === 'd') return () => this.duplicateRange();
+      if ((mod && event.shiftKey && key === 'k') || (!mod && (event.key === 'Backspace' || event.key === 'Delete'))) return () => this.removeRange();
+      return null;
+    }
+
+    moveRange(direction) {
+      const lines = this.rangeInfo();
+      const other = lines && lines.array[direction < 0 ? lines.from - 1 : lines.to + 1];
+      if (!other) return;
+      this.keepFocus();
+      this.mutate(() => {
+        // the line next to them hops over
+        lines.array.splice(lines.array.indexOf(other), 1);
+        lines.array.splice(direction < 0 ? lines.to : lines.from, 0, other);
+      }, true);
+    }
+
+    indentRange() {
+      const lines = this.rangeInfo();
+      const previous = lines && lines.array[lines.from - 1];
+      if (!previous || !PS.isContainer(previous)) return;
+      this.keepFocus();
+      this.mutate(() => {
+        this.collapsed.delete(previous.id);
+        PS.bodyOf(previous).push(...lines.array.splice(lines.from, lines.nodes.length));
+      }, true);
+    }
+
+    /** Like outdent(): the lines below them in the block come along. */
+    outdentRange() {
+      const lines = this.rangeInfo();
+      const owner = lines && lines.parent ? this.index.get(lines.parent.id) : null;
+      if (!owner) return;
+      this.keepFocus();
+      this.mutate(() => {
+        owner.array.splice(owner.index + 1, 0, ...lines.array.splice(lines.from));
+      }, true);
+    }
+
+    duplicateRange() {
+      const lines = this.rangeInfo();
+      if (!lines) return;
+      this.mutate(() => {
+        const copies = lines.nodes.map(cloneNode);
+        lines.array.splice(lines.to + 1, 0, ...copies);
+        this.range = { anchor: copies[0].id, head: copies[copies.length - 1].id };
+        this.focusNew(copies[copies.length - 1], 'end');
+      }, true);
+    }
+
+    /** As LaTeX lines, which any line of a builder takes back (see pasteLines). */
+    copyRange() {
+      const lines = this.rangeInfo();
+      if (!lines) return;
+      PS.copyText(PS.serializeLines(lines.nodes), T('Lines copied'));
+    }
+
+    removeRange() {
+      const lines = this.rangeInfo();
+      if (!lines) return;
+      const neighbour = lines.array[lines.to + 1] || lines.array[lines.from - 1] || lines.parent;
+      this.mutate(() => {
+        lines.array.splice(lines.from, lines.nodes.length);
+        this.selected = null;
+        if (neighbour) this.focusNew(neighbour, 'end');
+      });
+      if (!neighbour) this.captionInput.focus();
+    }
+
+    rangeMenu() {
+      const menu = new Menu();
+      const item = (title, icon, run, hint) => menu.addItem((entry) => {
+        entry.setTitle(hint ? `${title}  ${hint}` : title).setIcon(icon).onClick(run);
+      });
+      item(T('Move lines up'), 'arrow-up', () => this.moveRange(-1), `${ALT}↑`);
+      item(T('Move lines down'), 'arrow-down', () => this.moveRange(1), `${ALT}↓`);
+      item(T('Indent lines'), 'indent', () => this.indentRange(), 'Tab');
+      item(T('Outdent lines'), 'outdent', () => this.outdentRange(), `${SHIFT}Tab`);
+      menu.addSeparator();
+      item(T('Copy lines'), 'clipboard-copy', () => this.copyRange(), `${MOD}C`);
+      item(T('Duplicate lines'), 'copy', () => this.duplicateRange(), `${MOD}${SHIFT}D`);
+      item(T('Delete lines'), 'trash-2', () => this.removeRange(), `${MOD}${SHIFT}K`);
+      return menu;
+    }
+
+    /**
+     * Enter inside a line: what follows the caret becomes the next line, a trailing
+     * comment with it. At the very start an empty line opens above. False when the
+     * caret is at the end, or the cut would go through LaTeX.
+     */
+    splitLine(row, input) {
+      const { node } = row;
+      const info = this.index.get(node.id);
+      const at = input.selectionStart;
+      if (!info || row.kind !== 'node' || at !== input.selectionEnd || !input.value.slice(at).trim()) return false;
+      const before = input.value.slice(0, at).trimEnd();
+      const after = input.value.slice(at).trimStart();
+      if (!before) {
+        this.mutate(() => {
+          info.array.splice(info.index, 0, newNode('state'));
+          this.focusNew(node, 0);
+        });
+        return true;
+      }
+      const depth = before.replace(/\\./g, '').split('').reduce((n, ch) => n + (ch === '{' ? 1 : ch === '}' ? -1 : 0), 0);
+      const dollars = before.replace(/\\./g, '').split('$').length - 1;
+      if (hasTex(input.value) && (depth !== 0 || dollars % 2)) return false;
+      this.mutate(() => {
+        const next = newNode(node.type);
+        const math = node.type === 'state';
+        const mathOf = (text) => !node.textProse && !hasCjk(text);
+        next.text = math ? PS.normalizeOperators(after) : after;
+        node.text = math ? PS.normalizeOperators(before) : before;
+        if (math) {
+          next.textMath = mathOf(after);
+          node.textMath = mathOf(before);
+          if (node.textProse) next.textProse = true;
+        }
+        if (node.comment != null) {
+          next.comment = node.comment;
+          delete node.comment;
+        }
+        info.array.splice(info.index + 1, 0, next);
+        this.focusNew(next, 0);
+      });
+      return true;
+    }
+
     /*
      * Enter: an empty last line leaves its block (like a list in a Markdown editor);
      * a bare keyword line (`else`, `repeat`, `return`, `end if`) becomes what it says;
@@ -669,6 +927,7 @@
       const { node } = row;
       const key = fieldKeyOf(input);
       const info = this.index.get(node.id);
+      if (!shift && key === 'text' && ['state', 'comment', 'statex'].includes(node.type) && this.splitLine(row, input)) return;
       if (node.type === 'state' && row.kind === 'node' && key === 'text' && info) {
         const value = input.value;
         if (!value.trim() && node.comment == null && info.parent && info.index === info.array.length - 1 && !shift) {
@@ -1035,13 +1294,14 @@
       if (!this.model.nodes.length) {
         const empty = this.listEl.createDiv({
           cls: 'pb-empty',
-          text: 'Empty. Click here (or press Enter in the title) and start typing: if x > 0, for i = 1 to n, return x … — or paste pseudocode (Python, C, CLRS or LaTeX).',
+          text: T('Empty. Click here (or press Enter in the title) and start typing: if x > 0, for i = 1 to n, return x … — or paste pseudocode (Python, C, CLRS or LaTeX).'),
         });
         empty.addEventListener('click', () => this.focusFirstLine());
       }
       this.renderNodes(this.model.nodes, 0);
       this.listEl.scrollTop = scroll;
       if (this.selected) this.select(this.selected.id, this.selected.slot);
+      this.showRange();
       if (this.pendingFocus) {
         const key = this.pendingFocus;
         this.pendingFocus = null;
@@ -1076,7 +1336,7 @@
               node, depth, slot: index, kind: index === 0 ? 'node' : 'branch',
               chip: index === 0 ? 'if' : 'else if',
               target: branch,
-              parts: [field('cond', 'condition, e.g. x == NIL')],
+              parts: [field('cond', T('condition, e.g. x == NIL'))],
               comment: index === 0 ? { target: node, key: 'comment' } : { target: branch, key: 'comment' },
             });
             if (!collapsed) this.renderNodes(branch.body, depth + 1);
@@ -1096,7 +1356,7 @@
             this.renderNodes(node.body, depth + 1);
             this.renderRow({
               node, depth, kind: 'until', slot: 'until', chip: 'until',
-              parts: [field('until', 'condition, e.g. m == 9')],
+              parts: [field('until', T('condition, e.g. m == 9'))],
               comment: { target: node, key: 'untilComment' },
             });
           }
@@ -1128,7 +1388,7 @@
       const handle = element.createEl('span', {
         cls: 'pb-drag',
         text: '⠿',
-        attr: { draggable: 'true', 'aria-label': 'Drag to reorder' },
+        attr: { draggable: 'true', 'aria-label': T('Drag to reorder') },
       });
       this.bindDrag(handle, element, row);
 
@@ -1137,7 +1397,7 @@
         const collapsed = this.collapsed.has(node.id);
         const toggle = element.createEl('button', {
           cls: 'pb-toggle clickable-icon',
-          attr: { type: 'button', 'aria-label': collapsed ? 'Expand' : 'Collapse' },
+          attr: { type: 'button', 'aria-label': T(collapsed ? 'Expand' : 'Collapse') },
         });
         setIcon(toggle, collapsed ? 'chevron-right' : 'chevron-down');
         toggle.addEventListener('click', (event) => {
@@ -1154,7 +1414,7 @@
       const { holder, prefix } = metaAccess(row);
       if (holder[PS.metaKey(prefix, 'mark')]) element.addClass('pb-marked');
       const label = holder[PS.metaKey(prefix, 'label')];
-      if (label) element.setAttribute('title', `Label: ${label} (\\ref{${label}} shows this line's number)`);
+      if (label) element.setAttribute('title', T(`Label: ${label} (\\ref{${label}} shows this line's number)`));
       const fields = element.createDiv('pb-fields');
       parts.forEach((part) => this.renderPart(fields, row, target, part));
       if (comment) this.renderComment(fields, row);
@@ -1163,6 +1423,10 @@
       element.addEventListener('click', () => this.select(node.id, slot));
       element.addEventListener('contextmenu', (event) => {
         event.preventDefault();
+        if (this.inRange(node.id)) {
+          this.showMenu(this.rangeMenu(), event);
+          return;
+        }
         this.select(node.id, slot);
         this.showMenu(this.rowMenu(row), event);
       });
@@ -1199,7 +1463,7 @@
       const markTex = () => {
         const tex = hasTex(input.value);
         input.toggleClass('pb-tex', tex);
-        input.title = tex ? 'Contains LaTeX; kept as written' : '';
+        input.title = T(tex ? 'Contains LaTeX; kept as written' : '');
       };
       markTex();
       // The text as of the last keystroke outside an IME composition: shortcuts
@@ -1234,7 +1498,7 @@
       parent.createSpan({ cls: 'pb-word pb-comment-mark', text: '//' });
       const input = parent.createEl('input', {
         cls: 'pb-input pb-comment-input',
-        attr: { type: 'text', placeholder: 'trailing comment', spellcheck: 'false' },
+        attr: { type: 'text', placeholder: T('trailing comment'), spellcheck: 'false' },
       });
       input.value = target[key] || '';
       input.dataset.focus = `comment:${id}`;
@@ -1287,16 +1551,16 @@
       };
       if (row.kind !== 'until') {
         const inside = PS.isContainer(row.node);
-        button('plus', inside ? 'Add statement inside (Enter)' : 'Add statement after (Enter)', () => (
+        button('plus', T(inside ? 'Add statement inside (Enter)' : 'Add statement after (Enter)'), () => (
           inside ? this.addInside(row.node, row.slot) : this.addAfter(row.node)
         ));
       }
-      button('more-horizontal', 'More actions', (event, control) => {
+      button('more-horizontal', T('More actions'), (event, control) => {
         this.select(row.node.id, row.slot);
         this.showMenu(this.rowMenu(row), event, control);
       });
       if (row.kind !== 'until') {
-        button('x', row.kind === 'branch' ? 'Remove branch' : row.kind === 'else' ? 'Remove else' : 'Delete', () => this.removeRow(row));
+        button('x', T(row.kind === 'branch' ? 'Remove branch' : row.kind === 'else' ? 'Remove else' : 'Delete'), () => this.removeRow(row));
       }
     }
 
@@ -1307,38 +1571,38 @@
         entry.setTitle(hint ? `${title}  ${hint}` : title).setIcon(icon).onClick(run);
       });
 
-      if (PS.isContainer(node) && kind !== 'until') item('Add statement inside', 'corner-down-right', () => this.addInside(node, slot), '↵');
-      item('Add statement after', 'plus', () => this.addAfter(node), PS.isContainer(node) ? `${SHIFT}↵` : '↵');
+      if (PS.isContainer(node) && kind !== 'until') item(T('Add statement inside'), 'corner-down-right', () => this.addInside(node, slot), '↵');
+      item(T('Add statement after'), 'plus', () => this.addAfter(node), PS.isContainer(node) ? `${SHIFT}↵` : '↵');
       if (node.type === 'if') {
         menu.addSeparator();
-        item('Add else-if branch', 'git-branch-plus', () => this.mutate(() => {
+        item(T('Add else-if branch'), 'git-branch-plus', () => this.mutate(() => {
           const at = Number.isInteger(slot) ? slot + 1 : node.branches.length;
           node.branches.splice(at, 0, { cond: '', body: [] });
           this.pendingFocus = `${node.id}:${at}:cond`;
         }));
-        if (!node.elseBody) item('Add else branch', 'git-branch', () => this.addElse(node));
-        if (kind === 'branch') item('Remove this branch', 'minus', () => this.removeRow(row));
-        if (kind === 'else') item('Remove else', 'minus', () => this.removeRow(row));
+        if (!node.elseBody) item(T('Add else branch'), 'git-branch', () => this.addElse(node));
+        if (kind === 'branch') item(T('Remove this branch'), 'minus', () => this.removeRow(row));
+        if (kind === 'else') item(T('Remove else'), 'minus', () => this.removeRow(row));
       }
       menu.addSeparator();
-      item('Move up', 'arrow-up', () => this.move(node, -1), `${ALT}↑`);
-      item('Move down', 'arrow-down', () => this.move(node, 1), `${ALT}↓`);
-      item('Indent', 'indent', () => this.indent(node), 'Tab');
-      item('Outdent', 'outdent', () => this.outdent(node), `${SHIFT}Tab`);
+      item(T('Move up'), 'arrow-up', () => this.move(node, -1), `${ALT}↑`);
+      item(T('Move down'), 'arrow-down', () => this.move(node, 1), `${ALT}↓`);
+      item(T('Indent'), 'indent', () => this.indent(node), 'Tab');
+      item(T('Outdent'), 'outdent', () => this.outdent(node), `${SHIFT}Tab`);
       menu.addSeparator();
-      if (this.commentAccess(row)) item('Trailing comment', 'message-square', () => this.toggleComment(row), `${MOD}/`);
+      if (this.commentAccess(row)) item(T('Trailing comment'), 'message-square', () => this.toggleComment(row), `${MOD}/`);
       if (node.type !== 'counter') {
         const { holder, prefix } = metaAccess(row);
         const markKey = PS.metaKey(prefix, 'mark');
         const labelKey = PS.metaKey(prefix, 'label');
-        item(holder[markKey] ? 'Remove highlight' : 'Highlight line', 'highlighter', () => this.mutate(() => {
+        item(T(holder[markKey] ? 'Remove highlight' : 'Highlight line'), 'highlighter', () => this.mutate(() => {
           if (holder[markKey]) delete holder[markKey];
           else holder[markKey] = true;
         }));
-        item(holder[labelKey] ? `Label: ${holder[labelKey]}…` : 'Label for \\ref…', 'tag', () => new PromptModal(this.app, {
-          title: 'Line label',
+        item(T(holder[labelKey] ? `Label: ${holder[labelKey]}…` : 'Label for \\ref…'), 'tag', () => new PromptModal(this.app, {
+          title: T('Line label'),
           value: holder[labelKey] || '',
-          placeholder: 'e.g. loop-test; write \\ref{loop-test} to show this line’s number',
+          placeholder: T('e.g. loop-test; write \\ref{loop-test} to show this line’s number'),
           onSubmit: (value) => this.mutate(() => {
             const clean = value.replace(/[{}\\\s]+/g, '-');
             if (clean) holder[labelKey] = clean;
@@ -1346,8 +1610,8 @@
           }),
         }).open());
       }
-      item('Duplicate', 'copy', () => this.duplicate(node), `${MOD}${SHIFT}D`);
-      if (kind !== 'until') item(kind === 'branch' ? 'Remove this branch' : kind === 'else' ? 'Remove else' : 'Delete', 'trash-2', () => this.removeRow(row), `${MOD}${SHIFT}K`);
+      item(T('Duplicate'), 'copy', () => this.duplicate(node), `${MOD}${SHIFT}D`);
+      if (kind !== 'until') item(T(kind === 'branch' ? 'Remove this branch' : kind === 'else' ? 'Remove else' : 'Delete'), 'trash-2', () => this.removeRow(row), `${MOD}${SHIFT}K`);
       return menu;
     }
 
@@ -1360,6 +1624,7 @@
           event.dataTransfer.effectAllowed = 'move';
           try { event.dataTransfer.setData('text/plain', row.node.id); } catch (error) { /* ignore */ }
         }
+        this.dragRange = this.inRange(row.node.id);
         element.addClass('pb-dragging');
       });
       handle.addEventListener('dragend', () => {
@@ -1382,7 +1647,7 @@
     }
 
     handleDragOver(event, row, element) {
-      if (!this.dragId || this.dragId === row.node.id) return;
+      if (!this.dragId || this.dragId === row.node.id || (this.dragRange && this.inRange(row.node.id))) return;
       event.preventDefault();
       if (event.dataTransfer) event.dataTransfer.dropEffect = 'move';
       const rect = element.getBoundingClientRect();
@@ -1404,11 +1669,16 @@
       this.dragId = null;
       if (!movedId || !target || target.id !== row.node.id) return;
       const slot = target.slot === 'until' ? undefined : target.slot;
+      const lines = this.dragRange ? this.rangeInfo() : null;
+      const ids = lines ? lines.nodes.map((node) => node.id) : [movedId];
+      if (ids.includes(row.node.id)) return;
       this.mutate(() => {
-        if (!PS.reorder(this.model.nodes, movedId, row.node.id, target.mode, slot)) return false;
+        if (!PS.reorder(this.model.nodes, ids[0], row.node.id, target.mode, slot)) return false;
+        // the others follow in order
+        ids.slice(1).forEach((id, k) => PS.reorder(this.model.nodes, id, ids[k], 'after'));
         this.selected = { id: movedId };
         return true;
-      });
+      }, !!lines);
     }
 
     /* ---- structural operations ---- */
@@ -1578,7 +1848,7 @@
         await PS.typesetMath(this.app, block, this.sourcePath, component);
       } catch (error) {
         holder.replaceChildren();
-        holder.createDiv({ cls: 'pb-error', text: `Render failed: ${error.message}` });
+        holder.createDiv({ cls: 'pb-error', text: T(`Render failed: ${error.message}`) });
       }
       // A newer render started meanwhile: drop this one.
       if (token !== this.previewToken) {
@@ -1594,8 +1864,8 @@
       let problem = null;
       PS.walk(this.model.nodes, (node) => {
         if (problem) return;
-        if (node.type === 'function' && !String(node.name || '').trim()) problem = { node, message: 'Procedure name is required' };
-        if (node.type === 'call' && !String(node.name || '').trim()) problem = { node, message: 'Call needs a procedure name' };
+        if (node.type === 'function' && !String(node.name || '').trim()) problem = { node, message: T('Procedure name is required') };
+        if (node.type === 'call' && !String(node.name || '').trim()) problem = { node, message: T('Call needs a procedure name') };
       });
       return problem;
     }
@@ -1627,7 +1897,7 @@
       try {
         await this.onSave(PS.serializeLatex(this.model));
       } catch (error) {
-        new Notice(`Save failed: ${error.message}`);
+        new Notice(T(`Save failed: ${error.message}`));
         return;
       }
       this.closeNow();

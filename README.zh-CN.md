@@ -11,6 +11,8 @@
 
 [English](README.md)
 
+界面语言跟随 Obsidian：中文界面下，命令、菜单和设置都显示中文。本文用英文名称指代它们。
+
 ## 快速上手
 
 1. 打开一篇笔记，在命令面板运行 **Insert pseudocode block**（或点左侧功能区图标），打开搭建器。
@@ -57,7 +59,7 @@
 
 | 键 | 作用 |
 |---|---|
-| <kbd>Enter</kbd> | 新起一行；在块头上：进入块的第一行；在空的最后一行上：退出当前块 |
+| <kbd>Enter</kbd> | 新起一行；在行中间：拆成两行；在块头上：进入块的第一行；在空的最后一行上：退出当前块 |
 | <kbd>Shift</kbd>+<kbd>Enter</kbd> | 在当前行后面新起一行（块头也一样） |
 | <kbd>Backspace</kbd> | 空行上：删除这行；块头输入框开头：退回普通行（块里的内容保留） |
 | <kbd>Tab</kbd> / <kbd>Shift</kbd>+<kbd>Tab</kbd> | 缩进进上方的块 / 取消缩进（也可用 <kbd>Ctrl/Cmd</kbd>+<kbd>]</kbd> / <kbd>[</kbd>） |
@@ -67,6 +69,7 @@
 | <kbd>Ctrl/Cmd</kbd>+<kbd>Shift</kbd>+<kbd>D</kbd> / <kbd>K</kbd> | 复制 / 删除当前行 |
 | <kbd>Ctrl/Cmd</kbd>+<kbd>Z</kbd>、<kbd>Ctrl/Cmd</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd> | 撤销、重做 |
 | <kbd>Ctrl/Cmd</kbd>+<kbd>Enter</kbd> | 保存并关闭 |
+| <kbd>Shift</kbd>+<kbd>↑</kbd> / <kbd>↓</kbd>、<kbd>Shift</kbd>+点击 | 选中多行，之后可用上面的按键一起移动、缩进、复制一份或删除；<kbd>Ctrl/Cmd</kbd>+<kbd>C</kbd> / <kbd>X</kbd> 复制或剪切，<kbd>Esc</kbd> 取消选择 |
 | <kbd>Esc</kbd> | 关闭（有未保存修改时先确认） |
 
 手机和平板上没有 <kbd>Tab</kbd>，工具栏多了 **⇤** / **⇥** 两个按钮。

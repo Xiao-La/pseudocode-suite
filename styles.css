@@ -365,6 +365,11 @@ input.ps-invalid {
   box-shadow: inset 2px 0 0 var(--interactive-accent);
 }
 
+.pb-row.pb-in-range {
+  background-color: var(--text-selection);
+  border-radius: 0;
+}
+
 .pb-drag {
   flex: 0 0 auto;
   width: 14px;

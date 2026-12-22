@@ -131,25 +131,25 @@ class SettingsTab extends PluginSettingTab {
     const { settings } = this.plugin;
 
     const intro = containerEl.createDiv('ps-settings-intro');
-    intro.createEl('p', { text: 'Write pseudocode in a ```pseudo code block, or build one without writing LaTeX:' });
+    intro.createEl('p', { text: T('Write pseudocode in a ```pseudo code block, or build one without writing LaTeX:') });
     const steps = intro.createEl('ul');
     [
-      'Run “Insert pseudocode block” from the command palette (or the ribbon) to open the builder.',
-      'In the builder, type a line such as “if x > 0” or “for i = 1 to n” and it becomes a block; “else” joins the if above. Paste several lines to import existing pseudocode.',
-      'To change a block later, click its Edit button, or run “Edit pseudocode block under cursor”.',
+      T('Run “Insert pseudocode block” from the command palette (or the ribbon) to open the builder.'),
+      T('In the builder, type a line such as “if x > 0” or “for i = 1 to n” and it becomes a block; “else” joins the if above. Paste several lines to import existing pseudocode.'),
+      T('To change a block later, click its Edit button, or run “Edit pseudocode block under cursor”.'),
     ].forEach((text) => steps.createEl('li', { text }));
-    intro.createEl('p', { text: 'The builder lists all typing rules and shortcuts under “Typing tips and shortcuts”.' });
+    intro.createEl('p', { text: T('The builder lists all typing rules and shortcuts under “Typing tips and shortcuts”.') });
 
     new Setting(containerEl)
-      .setName('Show line numbers')
-      .setDesc('Number each statement; procedure headers stay unnumbered and every procedure restarts at 1.')
+      .setName(T('Show line numbers'))
+      .setDesc(T('Number each statement; procedure headers stay unnumbered and every procedure restarts at 1.'))
       .addToggle((toggle) => toggle
         .setValue(settings.lineNumbers)
         .onChange((value) => this.plugin.updateSettings({ lineNumbers: value })));
 
     new Setting(containerEl)
-      .setName('Indent width')
-      .setDesc('Indent per nesting level, e.g. 1.2em or 16px.')
+      .setName(T('Indent width'))
+      .setDesc(T('Indent per nesting level, e.g. 1.2em or 16px.'))
       .addText((text) => {
         text.setPlaceholder(DEFAULT_SETTINGS.indentSize).setValue(settings.indentSize);
         text.onChange((value) => {
@@ -161,16 +161,16 @@ class SettingsTab extends PluginSettingTab {
       });
 
     new Setting(containerEl)
-      .setName('Comment prefix')
-      .setDesc('Shown before trailing comments.')
+      .setName(T('Comment prefix'))
+      .setDesc(T('Shown before trailing comments.'))
       .addText((text) => text
         .setPlaceholder(DEFAULT_SETTINGS.commentDelimiter)
         .setValue(settings.commentDelimiter)
         .onChange((value) => this.plugin.updateSettings({ commentDelimiter: value || DEFAULT_SETTINGS.commentDelimiter }, true)));
 
     new Setting(containerEl)
-      .setName('Show typing tips in the builder')
-      .setDesc('Open the tips panel when the builder starts. Closing the panel in the builder turns this off.')
+      .setName(T('Show typing tips in the builder'))
+      .setDesc(T('Open the tips panel when the builder starts. Closing the panel in the builder turns this off.'))
       .addToggle((toggle) => toggle
         .setValue(settings.builderTips !== false)
         .onChange((value) => this.plugin.saveSettingsOnly({ builderTips: value })));
@@ -189,19 +189,19 @@ class PseudocodeSuitePlugin extends Plugin {
       this.registerMarkdownCodeBlockProcessor('pseudo', (source, el, ctx) => this.renderCodeBlock(source, el, ctx));
     } catch (error) {
       // Only one plugin can render a code block language.
-      new Notice('Pseudocode Suite: another plugin already renders ```pseudo blocks (for example "Pseudocode"). Turn it off and reload to use this one.', 0);
+      new Notice(T('Pseudocode Suite: another plugin already renders ```pseudo blocks (for example "Pseudocode"). Turn it off and reload to use this one.'), 0);
     }
     this.addSettingTab(new SettingsTab(this.app, this));
 
-    this.addRibbonIcon('square-pen', 'Insert pseudocode block', () => this.openInsert(null));
+    this.addRibbonIcon('square-pen', T('Insert pseudocode block'), () => this.openInsert(null));
     this.addCommand({
       id: 'insert-pseudocode-block',
-      name: 'Insert pseudocode block',
+      name: T('Insert pseudocode block'),
       editorCallback: (editor) => this.openInsert(editor),
     });
     this.addCommand({
       id: 'edit-pseudocode-block',
-      name: 'Edit pseudocode block under cursor',
+      name: T('Edit pseudocode block under cursor'),
       editorCheckCallback: (checking, editor, view) => {
         const fence = this.fenceAtCursor(editor);
         if (checking) return !!fence;
@@ -211,7 +211,7 @@ class PseudocodeSuitePlugin extends Plugin {
     });
     this.addCommand({
       id: 'convert-to-pseudocode',
-      name: 'Convert selection or code block to pseudocode',
+      name: T('Convert selection or code block to pseudocode'),
       editorCheckCallback: (checking, editor, view) => {
         const source = this.convertibleAt(editor);
         if (checking) return !!source;
@@ -221,7 +221,7 @@ class PseudocodeSuitePlugin extends Plugin {
     });
     this.addCommand({
       id: 'copy-pseudocode-latex',
-      name: 'Copy pseudocode block as LaTeX',
+      name: T('Copy pseudocode block as LaTeX'),
       editorCheckCallback: (checking, editor) => {
         const fence = this.fenceAtCursor(editor);
         if (checking) return !!fence;
@@ -233,11 +233,11 @@ class PseudocodeSuitePlugin extends Plugin {
       const fence = this.fenceAtCursor(editor);
       if (fence) {
         menu.addItem((item) => item
-          .setTitle('Edit pseudocode block')
+          .setTitle(T('Edit pseudocode block'))
           .setIcon('square-pen')
           .onClick(() => this.openEditorFence(editor, fence, view)));
         menu.addItem((item) => item
-          .setTitle('Copy pseudocode as LaTeX')
+          .setTitle(T('Copy pseudocode as LaTeX'))
           .setIcon('copy')
           .onClick(() => this.copyLatex(fence.source)));
         return;
@@ -245,7 +245,7 @@ class PseudocodeSuitePlugin extends Plugin {
       const source = this.convertibleAt(editor);
       if (source) {
         menu.addItem((item) => item
-          .setTitle(source.fence ? 'Convert code block to pseudocode' : 'Convert selection to pseudocode')
+          .setTitle(T(source.fence ? 'Convert code block to pseudocode' : 'Convert selection to pseudocode'))
           .setIcon('square-pen')
           .onClick(() => this.openConvert(editor, source, view)));
       }
@@ -317,12 +317,12 @@ class PseudocodeSuitePlugin extends Plugin {
       const model = PS.parseLatex(entry.source);
       const block = await PS.paint(this.app, holder, model, this.settings, entry.ctx.sourcePath, component);
       if (!model.caption && !model.nodes.length) {
-        block.createDiv({ cls: 'ps-empty', text: 'Empty pseudocode block. Click Edit to build it, or write algorithmicx LaTeX here.' });
+        block.createDiv({ cls: 'ps-empty', text: T('Empty pseudocode block. Click Edit to build it, or write algorithmicx LaTeX here.') });
       }
       this.addEditButton(block, entry);
     } catch (error) {
       holder.replaceChildren();
-      holder.createDiv({ cls: 'ps-error', text: `Pseudocode render failed: ${error && error.message ? error.message : error}` });
+      holder.createDiv({ cls: 'ps-error', text: T(`Pseudocode render failed: ${error && error.message ? error.message : error}`) });
     }
     if (token !== entry.token) return; // a newer paint replaced this one
     entry.el.replaceChildren(...holder.childNodes);
@@ -332,7 +332,7 @@ class PseudocodeSuitePlugin extends Plugin {
     const bar = block.createDiv('ps-actions');
     const copy = bar.createEl('button', {
       cls: 'ps-edit-btn ps-copy-btn',
-      attr: { type: 'button', 'aria-label': 'Copy as LaTeX (algorithm + algpseudocode)' },
+      attr: { type: 'button', 'aria-label': T('Copy as LaTeX (algorithm + algpseudocode)') },
     });
     setIcon(copy.createSpan('ps-edit-icon'), 'copy');
     copy.addEventListener('click', (event) => {
@@ -342,10 +342,10 @@ class PseudocodeSuitePlugin extends Plugin {
     });
     const button = bar.createEl('button', {
       cls: 'ps-edit-btn',
-      attr: { type: 'button', 'aria-label': 'Edit in pseudocode builder' },
+      attr: { type: 'button', 'aria-label': T('Edit in pseudocode builder') },
     });
     setIcon(button.createSpan('ps-edit-icon'), 'pencil');
-    button.createSpan({ text: 'Edit' });
+    button.createSpan({ text: T('Edit') });
     button.addEventListener('click', (event) => {
       event.preventDefault();
       event.stopPropagation();
@@ -356,7 +356,7 @@ class PseudocodeSuitePlugin extends Plugin {
   }
 
   copyLatex(source) {
-    PS.copyText(PS.exportLatex(PS.parseLatex(source)), 'LaTeX copied (the preamble it needs is in the comment on top)');
+    PS.copyText(PS.exportLatex(PS.parseLatex(source)), T('LaTeX copied (the preamble it needs is in the comment on top)'));
   }
 
   /* ---------------- opening the builder ---------------- */
@@ -371,7 +371,7 @@ class PseudocodeSuitePlugin extends Plugin {
   async openFileFence(path, source, hint) {
     const file = this.app.vault.getAbstractFileByPath(path);
     if (!(file instanceof TFile)) {
-      new Notice(`File not found: ${path}`);
+      new Notice(T(`File not found: ${path}`));
       return;
     }
     if (file.extension === 'canvas') {
@@ -380,7 +380,7 @@ class PseudocodeSuitePlugin extends Plugin {
     }
     const fence = locateFence((await this.app.vault.read(file)).split(/\r?\n/), source, hint);
     if (!fence) {
-      new Notice('Could not find this pseudocode block in the note. Reopen the note and try again.');
+      new Notice(T('Could not find this pseudocode block in the note. Reopen the note and try again.'));
       return;
     }
     this.openBuilder(PS.parseLatex(fence.source), path, async (latex) => {
@@ -397,8 +397,8 @@ class PseudocodeSuitePlugin extends Plugin {
           .concat(prefixed(latex, current.prefix), lines.slice(current.end))
           .join(eol);
       });
-      if (!found) throw new Error('the block changed in the meantime');
-      new Notice('Pseudocode updated');
+      if (!found) throw new Error(T('the block changed in the meantime'));
+      new Notice(T('Pseudocode updated'));
     });
   }
 
@@ -414,12 +414,12 @@ class PseudocodeSuitePlugin extends Plugin {
     try {
       data = JSON.parse(await this.app.vault.read(file));
     } catch (error) {
-      new Notice(`Could not read the canvas: ${error.message}`);
+      new Notice(T(`Could not read the canvas: ${error.message}`));
       return;
     }
     const card = cardWith(data);
     if (!card) {
-      new Notice('Could not find this pseudocode block on the canvas. Reopen it and try again.');
+      new Notice(T('Could not find this pseudocode block on the canvas. Reopen it and try again.'));
       return;
     }
     const fence = locateFence(card.text.split(/\r?\n/), source, null);
@@ -436,10 +436,10 @@ class PseudocodeSuitePlugin extends Plugin {
       const live = view ? Array.from(view.canvas.nodes.values()).find((node) => node.id === card.id) : null;
       if (live && typeof live.setText === 'function' && typeof live.text === 'string') {
         const next = rewrite(live.text);
-        if (next == null) throw new Error('the block changed in the meantime');
+        if (next == null) throw new Error(T('the block changed in the meantime'));
         live.setText(next);
         if (typeof view.canvas.requestSave === 'function') view.canvas.requestSave();
-        new Notice('Pseudocode updated');
+        new Notice(T('Pseudocode updated'));
         return;
       }
       let found = true;
@@ -457,8 +457,8 @@ class PseudocodeSuitePlugin extends Plugin {
         node.text = next;
         return JSON.stringify(parsed, null, '\t');
       });
-      if (!found) throw new Error('the block changed in the meantime');
-      new Notice('Pseudocode updated');
+      if (!found) throw new Error(T('the block changed in the meantime'));
+      new Notice(T('Pseudocode updated'));
     });
   }
 
@@ -487,18 +487,18 @@ class PseudocodeSuitePlugin extends Plugin {
       if (source.fence) {
         const lines = editor.getValue().split(/\r?\n/);
         const current = codeFenceAt(lines, source.fence.start);
-        if (!current || current.source !== original) throw new Error('the code block changed in the meantime');
+        if (!current || current.source !== original) throw new Error(T('the code block changed in the meantime'));
         const marker = lines[current.start].match(/`{3,}|~{3,}/)[0];
         const block = [`${current.lead}${marker}pseudo`, ...prefixed(latex, current.prefix), `${current.prefix}${marker}`];
         editor.replaceRange(block.join('\n'), { line: current.start, ch: 0 }, { line: current.end, ch: lines[current.end].length });
       } else {
-        if (editor.getRange(source.from, source.to) !== source.raw) throw new Error('the selection changed in the meantime');
+        if (editor.getRange(source.from, source.to) !== source.raw) throw new Error(T('the selection changed in the meantime'));
         const end = { line: source.to.line, ch: editor.getLine(source.to.line).length };
         const before = editor.getLine(source.from.line).slice(0, source.from.ch);
         const after = editor.getLine(end.line).slice(source.to.ch);
         editor.replaceRange(blockBetween(before, after, latex), source.from, end);
       }
-      new Notice('Converted to pseudocode');
+      new Notice(T('Converted to pseudocode'));
     }, { dirty: true });
   }
 
@@ -514,13 +514,13 @@ class PseudocodeSuitePlugin extends Plugin {
     this.openBuilder(PS.parseLatex(fence.source), path, (latex) => {
       // The note may have been edited while the builder was open.
       const current = locateFence(editor.getValue().split(/\r?\n/), fence.source, fence.start);
-      if (!current) throw new Error('the block changed in the meantime');
+      if (!current) throw new Error(T('the block changed in the meantime'));
       editor.replaceRange(
         `${prefixed(latex, current.prefix).join('\n')}\n`,
         { line: current.start + 1, ch: 0 },
         { line: current.end, ch: 0 },
       );
-      new Notice('Pseudocode updated');
+      new Notice(T('Pseudocode updated'));
     });
   }
 
@@ -552,9 +552,9 @@ class PseudocodeSuitePlugin extends Plugin {
         }
         return;
       }
-      if (!file) throw new Error('open a note before inserting');
+      if (!file) throw new Error(T('open a note before inserting'));
       await this.app.vault.process(file, (content) => `${content.replace(/\s*$/, '')}\n\n${block}\n`);
-      new Notice('Pseudocode appended to the end of the note');
+      new Notice(T('Pseudocode appended to the end of the note'));
     });
   }
 }
