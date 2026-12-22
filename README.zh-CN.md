@@ -16,7 +16,7 @@
 1. 打开一篇笔记，在命令面板运行 **Insert pseudocode block**（或点左侧功能区图标），打开搭建器。
 2. 填标题（可不填），按 <kbd>Enter</kbd>。
 3. 输入第一行，例如 `procedure Insertion-Sort(A, n)`，然后接着写。每按一次 <kbd>Enter</kbd> 开一行，右侧预览实时更新。
-4. 按 <kbd>Ctrl/Cmd</kbd>+<kbd>Enter</kbd> 或点 **Save**，块插入到光标处。
+4. 按 <kbd>Ctrl/Cmd</kbd>+<kbd>Enter</kbd> 或点 **Save**，块插入到光标处；光标在 callout、引用或列表项里时，块也留在里面。
 
 ![伪代码搭建器：左侧逐行编辑，右侧是实时预览和打字提示](docs/images/builder.webp)
 

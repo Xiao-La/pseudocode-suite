@@ -400,7 +400,8 @@
         if (this.pasteLines(null, text)) event.preventDefault();
       });
 
-      this.renderOptions(left.createDiv('pb-options'));
+      this.optionsEl = left.createDiv('pb-options');
+      this.renderOptions(this.optionsEl);
 
       const toolbar = left.createDiv('pb-toolbar');
       PRIMARY_INSERTS.forEach(([label, type]) => {
@@ -473,6 +474,7 @@
 
     /** Numbering for this block: the setting, always or never; and the first line number. */
     renderOptions(parent) {
+      parent.empty();
       const numbering = parent.createEl('label');
       numbering.appendText('Line numbers');
       const select = numbering.createEl('select', { cls: 'dropdown pb-select' });
@@ -579,9 +581,24 @@
       this.typingKey = null;
       const active = activeDoc().activeElement;
       if (active && active.dataset && active.dataset.focus) this.pendingFocus = active.dataset.focus;
+      const fields = () => Array.from(this.listEl.querySelectorAll('input[data-focus]'));
+      const at = fields().indexOf(active);
       this.captionInput.value = this.model.caption || '';
+      this.refreshOptions(active);
       this.renderTree();
+      // The focused line is gone: go to the one before it, or the keys below would reach no one.
+      if (at >= 0 && !this.listEl.contains(activeDoc().activeElement)) {
+        (fields()[Math.max(0, at - 1)] || fields().pop() || this.captionInput).focus();
+      }
       this.schedulePreview();
+    }
+
+    /** Show the model's numbering again after undo / redo, keeping the focus where it was. */
+    refreshOptions(active) {
+      if (!this.optionsEl) return;
+      const inOptions = active && this.optionsEl.contains(active) ? active.className : '';
+      this.renderOptions(this.optionsEl);
+      if (inOptions) Array.from(this.optionsEl.querySelectorAll('input, select')).find((element) => element.className === inOptions)?.focus();
     }
 
     undo() {
@@ -595,6 +612,8 @@
     /* ---- keyboard ---- */
 
     handleKey(event) {
+      // While an input method is composing, Enter and the arrows choose among its candidates.
+      if (event.isComposing || event.keyCode === 229) return undefined;
       const mod = event.metaKey || event.ctrlKey;
       const key = event.key.toLowerCase();
       const run = (fn) => {
@@ -1328,7 +1347,7 @@
         }).open());
       }
       item('Duplicate', 'copy', () => this.duplicate(node), `${MOD}${SHIFT}D`);
-      item(kind === 'branch' ? 'Remove this branch' : kind === 'else' ? 'Remove else' : 'Delete', 'trash-2', () => this.removeRow(row), `${MOD}${SHIFT}K`);
+      if (kind !== 'until') item(kind === 'branch' ? 'Remove this branch' : kind === 'else' ? 'Remove else' : 'Delete', 'trash-2', () => this.removeRow(row), `${MOD}${SHIFT}K`);
       return menu;
     }
 
@@ -1430,7 +1449,7 @@
       const child = newNode('state');
       this.mutate(() => {
         this.collapsed.delete(node.id);
-        PS.slotBody(node, slot).push(child);
+        PS.slotBody(node, slot).unshift(child);
         this.focusNew(child);
       });
     }
@@ -1505,6 +1524,8 @@
     /** Delete a node, or the if segment (else-if / else) a row heads. */
     removeRow(row) {
       const { node, slot, kind } = row;
+      // The until line belongs to its loop: deleting it alone means nothing, and the whole loop was not asked for.
+      if (kind === 'until') return;
       if (kind === 'branch') {
         this.mutate(() => { node.branches.splice(slot, 1); });
         return;
@@ -1580,6 +1601,16 @@
     }
 
     async save() {
+      if (this.saving) return; // a second click while the note is being written
+      this.saving = true;
+      try {
+        await this.trySave();
+      } finally {
+        this.saving = false;
+      }
+    }
+
+    async trySave() {
       const problem = this.validate();
       if (problem) {
         new Notice(problem.message);

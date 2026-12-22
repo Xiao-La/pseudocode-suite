@@ -13,38 +13,88 @@ const CSS_LENGTH = /^\d*\.?\d+(?:em|rem|px|ch|pt)$/;
 
 /* ---------------- fences ---------------- */
 
-const FENCE_OPEN = /^((?:[ \t]*>)*[ \t]*)(`{3,}|~{3,})[ \t]*pseudo[ \t]*$/;
+// Quote marks and list marks may stand before the fence: `> - ```pseudo`.
+const FENCE_LEAD = /^((?:[ \t]*>)*[ \t]*(?:(?:[-*+]|\d{1,9}[.)])[ \t]+)*)(`{3,}|~{3,})(.*)$/;
+
+/** What the lines below carry when the first one starts with `lead`: spaces stand for a list mark. */
+function continuation(lead) {
+  const prefix = lead.replace(/(?:[-*+]|\d{1,9}[.)])(?=[ \t])/g, (mark) => ' '.repeat(mark.length));
+  return prefix.endsWith('>') ? `${prefix} ` : prefix;
+}
+
+// The quote and list marks a line starts with.
+const LINE_LEAD = /^(?:[ \t]*>)*[ \t]*(?:(?:[-*+]|\d{1,9}[.)])[ \t]+)*/;
+
+/** The column behind the `>` marks a line starts with, when `ch` is in front of it. */
+const behindMarks = (line, ch) => Math.max(ch, (line.match(/^(?:[ \t]*>)+ ?/) || [''])[0].length);
 
 /**
- * Every ```pseudo fence in `lines`: { start, end, prefix, source }, with
- * start/end the fence lines. `prefix` is the blockquote/indent prefix the
- * content lines carry (fences inside callouts or lists).
+ * A selection as plain code: { from, text }. Inside a callout the `>` marks of its lines are not
+ * part of the code, and a selection that starts in front of them starts behind them instead.
  */
-function scanFences(lines) {
+function unquoted(firstLine, from, selection) {
+  const marks = firstLine.match(/^(?:[ \t]*>)* ?/)[0];
+  const depth = (marks.match(/>/g) || []).length;
+  if (!depth) return { from, text: selection };
+  const skip = Math.max(0, marks.length - from.ch);
+  const strip = new RegExp(`^(?:[ \\t]*>){0,${depth}} ?`);
+  const lines = selection.slice(skip).split('\n').map((line, index) => (index ? line.replace(strip, '') : line));
+  return { from: { line: from.line, ch: from.ch + skip }, text: lines.join('\n') };
+}
+
+/**
+ * A new ```pseudo block between `before` and `after`, the rest of the lines it goes between:
+ * on lines of its own, and inside the callout or list item `before` belongs to.
+ */
+function blockBetween(before, after, latex) {
+  const lead = before.match(LINE_LEAD)[0];
+  const prefix = continuation(lead);
+  const own = before.length > lead.length; // text in front: start a new line
+  const rest = after.trim() ? `\n${prefix}${after.trimStart()}` : '';
+  return `${own ? `\n${prefix}` : ''}\`\`\`pseudo\n${prefixed(latex, prefix).join('\n')}\n${prefix}\`\`\`${rest}`;
+}
+
+/**
+ * Every fenced code block in `lines`: { start, end, lead, prefix, info, source }, with
+ * start/end the fence lines. `lead` is what stands before the opening fence; `prefix`
+ * is what the lines below carry instead: the same quote marks and indent, with spaces
+ * for a list mark.
+ */
+function codeFences(lines) {
   const fences = [];
   for (let i = 0; i < lines.length; i++) {
-    const open = lines[i].match(FENCE_OPEN);
-    if (!open) continue;
-    const prefix = open[1];
-    const depth = (prefix.match(/>/g) || []).length;
-    const marker = open[2];
-    const close = new RegExp(`^(?:[ \\t]*>){${depth}}[ \\t]*${marker[0] === '`' ? '`' : '~'}{${marker.length},}[ \\t]*$`);
-    const strip = depth
-      ? new RegExp(`^(?:[ \\t]*>){${depth}} ?`)
-      : new RegExp(`^[ \\t]{0,${prefix.length}}`);
+    const open = lines[i].match(FENCE_LEAD);
+    if (!open || (open[2][0] === '`' && open[3].includes('`'))) continue;
+    const lead = open[1];
+    const depth = (lead.match(/>/g) || []).length;
+    const prefix = continuation(lead);
+    const indent = prefix.match(/[ \t]*$/)[0].length;
+    const quote = `^(?:[ \\t]*>){${depth}}`;
+    const close = new RegExp(`${quote}[ \\t]*${open[2][0]}{${open[2].length},}[ \\t]*$`);
+    const inQuote = new RegExp(quote);
+    const strip = new RegExp(`${quote}[ \\t]{0,${indent}}`);
     let end = i + 1;
-    while (end < lines.length && !close.test(lines[end])) end++;
+    while (end < lines.length && inQuote.test(lines[end]) && !close.test(lines[end])) end++;
     if (end >= lines.length) break; // unterminated
+    if (!inQuote.test(lines[end])) { // the quote ended, and the block with it
+      i = end - 1;
+      continue;
+    }
     fences.push({
       start: i,
       end,
-      prefix: depth ? prefix.replace(/[ \t]*$/, ' ') : prefix,
+      lead,
+      prefix,
+      info: open[3].trim(),
       source: lines.slice(i + 1, end).map((line) => line.replace(strip, '')).join('\n'),
     });
     i = end;
   }
   return fences;
 }
+
+/** The ```pseudo blocks. */
+const scanFences = (lines) => codeFences(lines).filter((fence) => fence.info === 'pseudo');
 
 const sameSource = (a, b) => String(a || '').replace(/\s+/g, ' ').trim() === String(b || '').replace(/\s+/g, ' ').trim();
 
@@ -56,31 +106,10 @@ function locateFence(lines, source, hint) {
   return matches.reduce((best, fence) => (Math.abs(fence.start - hint) < Math.abs(best.start - hint) ? fence : best));
 }
 
-/** Any fenced code block (not only ```pseudo) around `line`: { start, end, prefix, language, source }. */
+/** The code block of any language around `line`, with its `language`; null when there is none. */
 function codeFenceAt(lines, line) {
-  for (let i = 0; i < lines.length; i++) {
-    const open = lines[i].match(/^((?:[ \t]*>)*[ \t]*)(`{3,}|~{3,})[ \t]*([^\s`]*)[^`]*$/);
-    if (!open) continue;
-    const prefix = open[1];
-    const depth = (prefix.match(/>/g) || []).length;
-    const marker = open[2];
-    const close = new RegExp(`^(?:[ \\t]*>){${depth}}[ \\t]*${marker[0] === '`' ? '`' : '~'}{${marker.length},}[ \\t]*$`);
-    const strip = depth ? new RegExp(`^(?:[ \\t]*>){${depth}} ?`) : new RegExp(`^[ \\t]{0,${prefix.length}}`);
-    let end = i + 1;
-    while (end < lines.length && !close.test(lines[end])) end++;
-    if (end >= lines.length) return null;
-    if (i <= line && line <= end) {
-      return {
-        start: i,
-        end,
-        prefix: depth ? prefix.replace(/[ \t]*$/, ' ') : prefix,
-        language: open[3].toLowerCase(),
-        source: lines.slice(i + 1, end).map((text) => text.replace(strip, '')).join('\n'),
-      };
-    }
-    i = end;
-  }
-  return null;
+  const fence = codeFences(lines).find((candidate) => candidate.start <= line && line <= candidate.end);
+  return fence ? Object.assign(fence, { language: fence.info.split(/\s/)[0].toLowerCase() }) : null;
 }
 
 /** Replacement lines for a fence's content, re-applying its prefix. */
@@ -438,7 +467,10 @@ class PseudocodeSuitePlugin extends Plugin {
     if (!editor) return null;
     const selection = editor.getSelection();
     if (selection && selection.trim()) {
-      return { text: selection, from: editor.getCursor('from'), to: editor.getCursor('to') };
+      const start = editor.getCursor('from');
+      const { from, text } = unquoted(editor.getLine(start.line), start, selection);
+      const to = editor.getCursor('to');
+      if (text.trim()) return { text, from, to, raw: editor.getRange(from, to) };
     }
     const fence = codeFenceAt(editor.getValue().split(/\r?\n/), editor.getCursor().line);
     if (!fence || fence.language === 'pseudo' || !fence.source.trim()) return null;
@@ -457,13 +489,14 @@ class PseudocodeSuitePlugin extends Plugin {
         const current = codeFenceAt(lines, source.fence.start);
         if (!current || current.source !== original) throw new Error('the code block changed in the meantime');
         const marker = lines[current.start].match(/`{3,}|~{3,}/)[0];
-        const block = [`${current.prefix}${marker}pseudo`, ...prefixed(latex, current.prefix), `${current.prefix}${marker}`];
+        const block = [`${current.lead}${marker}pseudo`, ...prefixed(latex, current.prefix), `${current.prefix}${marker}`];
         editor.replaceRange(block.join('\n'), { line: current.start, ch: 0 }, { line: current.end, ch: lines[current.end].length });
       } else {
-        if (editor.getRange(source.from, source.to) !== original) throw new Error('the selection changed in the meantime');
-        const before = editor.getLine(source.from.line).slice(0, source.from.ch).trim() ? '\n' : '';
-        const after = editor.getLine(source.to.line).slice(source.to.ch).trim() ? '\n' : '';
-        editor.replaceRange(`${before}\`\`\`pseudo\n${latex}\n\`\`\`${after}`, source.from, source.to);
+        if (editor.getRange(source.from, source.to) !== source.raw) throw new Error('the selection changed in the meantime');
+        const end = { line: source.to.line, ch: editor.getLine(source.to.line).length };
+        const before = editor.getLine(source.from.line).slice(0, source.from.ch);
+        const after = editor.getLine(end.line).slice(source.to.ch);
+        editor.replaceRange(blockBetween(before, after, latex), source.from, end);
       }
       new Notice('Converted to pseudocode');
     }, { dirty: true });
@@ -501,9 +534,22 @@ class PseudocodeSuitePlugin extends Plugin {
         // Fences must start and end on their own lines.
         const from = target.getCursor('from');
         const to = target.getCursor('to');
-        const before = target.getLine(from.line).slice(0, from.ch).trim() ? '\n' : '';
-        const after = target.getLine(to.line).slice(to.ch).trim() ? '\n' : '';
-        target.replaceSelection(`${before}${block}\n${after}`);
+        // In front of a callout's `>` the block would cut the callout in two.
+        from.ch = behindMarks(target.getLine(from.line), from.ch);
+        if (to.line === from.line) to.ch = Math.max(to.ch, from.ch);
+        const end = { line: to.line, ch: target.getLine(to.line).length };
+        const before = target.getLine(from.line).slice(0, from.ch);
+        const after = target.getLine(to.line).slice(to.ch);
+        let text = blockBetween(before, after, latex);
+        if (!after.trim() && end.line === target.lineCount() - 1) text += '\n'; // a line to go on writing in
+        target.replaceRange(text, from, end);
+        // The cursor goes in front of what followed, or to the line below the block.
+        const last = from.line + text.split('\n').length - 1;
+        if (after.trim()) target.setCursor({ line: last, ch: target.getLine(last).length - after.trimStart().length });
+        else {
+          const line = Math.min(last + (text.endsWith('\n') ? 0 : 1), target.lineCount() - 1);
+          target.setCursor({ line, ch: behindMarks(target.getLine(line), 0) });
+        }
         return;
       }
       if (!file) throw new Error('open a note before inserting');

@@ -16,7 +16,7 @@ Write algorithms the way *Introduction to Algorithms* (CLRS) prints them, withou
 1. Open a note and run **Insert pseudocode block** from the command palette, or click the ribbon icon. The builder opens.
 2. Give the algorithm a title (optional) and press <kbd>Enter</kbd>.
 3. Type the first line, for example `procedure Insertion-Sort(A, n)`, and keep going. Each <kbd>Enter</kbd> starts a new line; the preview on the right updates as you type.
-4. Press <kbd>Ctrl/Cmd</kbd>+<kbd>Enter</kbd> or click **Save**. The block is inserted at the cursor.
+4. Press <kbd>Ctrl/Cmd</kbd>+<kbd>Enter</kbd> or click **Save**. The block is inserted at the cursor, inside the callout, quote or list item the cursor is in.
 
 ![The pseudocode builder: rows on the left, the live preview and typing tips on the right](docs/images/builder.webp)
 

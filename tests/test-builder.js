@@ -382,4 +382,31 @@ const lastState = (modal) => {
   eq(latex(m).slice(0, 1), ['  \\While{$i > 0$}'], 'Chinese while: condition saved as math');
 }
 
-done();
+/* ---- keyboard edge cases ---- */
+{
+  const m = open('\\While{$x$}\n\\State $a$\n\\EndWhile\n\\Repeat\n\\State $b$\n\\Until{$y$}');
+  const [loop, repeat] = m.model.nodes;
+  press(m, loop, 'Enter', {}, { key: 'cond', value: 'x' });
+  eq(loop.body.map((n) => n.text), ['', 'a'], 'Enter in a block head: the new line comes first');
+  press(m, repeat, 'k', { ctrlKey: true, shiftKey: true }, { key: 'until', kind: 'until', slot: 'until' });
+  eq(m.model.nodes.length, 2, 'deleting the until line does not delete the loop');
+  eq(press(m, loop.body[1], 'Enter', { isComposing: true }), false, 'Enter belongs to the input method while composing');
+  eq(press(m, loop.body[1], 'ArrowDown', { isComposing: true }), false, '… and so do the arrows');
+}
+
+/* ---- a second click on Save ---- */
+(async () => {
+  const m = open('\\State $a$');
+  let calls = 0;
+  let release;
+  m.model.nodes[0].text = 'b';
+  m.initialLatex = '';
+  m.closeNow = () => {};
+  m.onSave = () => { calls += 1; return new Promise((resolve) => { release = resolve; }); };
+  const first = m.save();
+  await m.save();
+  release();
+  await first;
+  eq(calls, 1, 'Save runs once');
+  done();
+})();

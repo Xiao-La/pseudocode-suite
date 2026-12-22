@@ -1,6 +1,6 @@
 const { loadMain, suite } = require('./harness');
 
-const { scanFences, locateFence, prefixed, CSS_LENGTH, codeFenceAt } = loadMain();
+const { scanFences, locateFence, prefixed, CSS_LENGTH, codeFenceAt, blockBetween, unquoted, Main } = loadMain();
 const { ok, eq, done } = suite();
 
 const note = [
@@ -50,6 +50,58 @@ ok(!['', '12', 'red', '1.2 em', 'calc(1em)'].some((v) => CSS_LENGTH.test(v)), 'i
   const quoted = codeFenceAt(lines, 7);
   eq([quoted.language, quoted.source, quoted.prefix], ['c', 'int x;', '> '], 'callout / quote block with ~~~');
   eq(codeFenceAt(lines, 9), null, 'an unclosed fence is not a block');
+}
+
+/* ---- fences behind quote and list marks ---- */
+{
+  const doc = ['> - item', '>   ```pseudo', '>   \\State a', '>', '>   ```', '1. ```pseudo', '   \\State b', '   ```', '````md', '```pseudo', '\\State c', '```', '````', '> ```js', 'after', '```pseudo', '\\State d', '```'];
+  const found = scanFences(doc);
+  eq(found.map((f) => [f.start, f.end, f.source]), [[1, 4, '\\State a\n'], [5, 7, '\\State b'], [15, 17, '\\State d']], 'list in a callout, list mark, nested fence, quote that ends');
+  eq(prefixed('x\n\ny', found[0].prefix), ['>   x', '>', '>   y'], 'indent inside a callout is kept');
+  eq(prefixed('x', found[1].prefix), ['   x'], 'content of a fence behind a list mark is indented');
+  eq([codeFenceAt(['- ```js', '  x', '  ```'], 1).lead, codeFenceAt(['a', '```'], 1)], ['- ', null], 'code block behind a list mark');
+}
+
+/* ---- a new block goes inside the callout or list item it is inserted in ---- */
+{
+  const put = (before, after = '') => (before + blockBetween(before, after, 'a\n\nb')).split('\n');
+  eq(put(''), ['```pseudo', 'a', '', 'b', '```'], 'empty line');
+  eq(put('text', ' more'), ['text', '```pseudo', 'a', '', 'b', '```', 'more'], 'middle of a line');
+  eq(put('> '), ['> ```pseudo', '> a', '>', '> b', '> ```'], 'empty callout line');
+  eq(put('> text', ' more'), ['> text', '> ```pseudo', '> a', '>', '> b', '> ```', '> more'], 'middle of a callout line');
+  eq(put('- item').slice(0, 3), ['- item', '  ```pseudo', '  a'], 'list item');
+  eq(put('- [ ] ').slice(0, 2), ['- [ ] ', '  ```pseudo'], 'task');
+  eq(put('> 1. ').slice(0, 2), ['> 1. ```pseudo', '>    a'], 'empty list item in a callout');
+  ['> ', '> x', '- x', '> - ', '1. '].forEach((lead) => eq(scanFences(put(lead)).map((f) => f.source), ['a\n\nb'], `found again behind "${lead}"`));
+
+  eq(unquoted('> if x:', { line: 3, ch: 0 }, '> if x:\n>     y\n> z'), { from: { line: 3, ch: 2 }, text: 'if x:\n    y\nz' }, 'selected code in a callout');
+  eq(unquoted('> if x:', { line: 3, ch: 5 }, 'x:\n> z'), { from: { line: 3, ch: 5 }, text: 'x:\nz' }, 'selection from the middle');
+  eq(unquoted('a > b', { line: 0, ch: 0 }, 'a > b\n> c').text, 'a > b\n> c', 'no callout: nothing removed');
+}
+
+/* ---- the same through the editor, with the cursor afterwards ---- */
+{
+  const insert = (text, line, ch) => {
+    const e = {
+      lines: text.split('\n'),
+      cursor: { line, ch },
+      lineCount: () => e.lines.length,
+      getLine: (n) => e.lines[n],
+      getCursor: () => ({ ...e.cursor }),
+      setCursor: (c) => { e.cursor = c; },
+      replaceRange: (s, a, b) => { e.lines.splice(a.line, b.line - a.line + 1, ...(e.lines[a.line].slice(0, a.ch) + s + e.lines[b.line].slice(b.ch)).split('\n')); },
+    };
+    const plugin = Object.create(Main.prototype);
+    plugin.app = { workspace: { getActiveViewOfType: () => null, getActiveFile: () => null } };
+    plugin.openBuilder = (model, path, save) => save('a');
+    plugin.openInsert(e);
+    return [e.lines, e.cursor.line, e.cursor.ch];
+  };
+  eq(insert('x', 0, 1), [['x', '```pseudo', 'a', '```', ''], 4, 0], 'end of the note: a line to go on in');
+  eq(insert('> x y\nz', 0, 4), [['> x ', '> ```pseudo', '> a', '> ```', '> y', 'z'], 4, 2], 'callout: the cursor is in front of the rest');
+  eq(insert('> x\n> y', 0, 3), [['> x', '> ```pseudo', '> a', '> ```', '> y'], 4, 2], 'callout: on to its next line, behind the mark');
+  eq(insert('> x\n> y', 1, 0), [['> x', '> ```pseudo', '> a', '> ```', '> y'], 4, 2], 'in front of the mark: the callout stays whole');
+  eq(insert('- x\nz', 0, 3), [['- x', '  ```pseudo', '  a', '  ```', 'z'], 4, 0], 'list: the cursor is below the block');
 }
 
 done();

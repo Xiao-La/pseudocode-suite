@@ -456,6 +456,10 @@
           row(`\\kw{${node.type === 'require' ? 'Require' : 'Ensure'}:} ${expr(node.text, node.textMath)}`, node.comment, false, meta(node));
           break;
 
+        case 'raw':
+          // `% …` is a comment of the LaTeX source, not a line of the algorithm.
+          if (!/^\s*%/.test(node.text || '') || node.comment) row(simpleText(node) || '', node.comment, true, meta(node));
+          break;
         case 'comment': {
           const last = rows[rows.length - 1];
           if (last && !last.comment) last.comment = node.text || '';

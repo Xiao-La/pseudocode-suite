@@ -402,4 +402,38 @@ eq(PS.toMath('sync'), '\\textbf{sync}', 'sync is bold');
     ['\\Switch{$c$}', '\\Case{$1$}', '\\State $a()$', '\\EndCase', '\\Default', '\\State $b()$', '\\EndCase', '\\EndSwitch'], 'Python match');
 }
 
+/* ---- nothing is lost between save and reopen ---- */
+{
+  const st = (text, comment) => PS.node('state', Object.assign({ text, textMath: true }, comment ? { comment } : {}));
+  const stable = (model, label) => {
+    const once = PS.serializeLatex(model);
+    const back = PS.parseLatex(once);
+    eq([back.nodes.length, PS.serializeLatex(back)], [model.nodes.length, once], label);
+  };
+  stable({ caption: 'Cost $5', nodes: [st('x = 1', 'costs $5'), st('y = 2'), st('z = 3', 'a } b { c')] }, 'a lone $ in a title or comment');
+  stable({ caption: 'Set } x { y', nodes: [st('x = 1')] }, 'lone braces in a title');
+  stable({ caption: '', nodes: [PS.node('function', { kind: 'Procedure', name: 'A$', args: 'x', argsMath: true, body: [st('a')] })] }, 'a lone $ in a procedure name');
+  eq(PS.parseLatex('\\State $x$ \\Comment{costs $5}\n\\State $y$\n\\EndIf').nodes.length, 2, 'a lone $ written by hand does not swallow the lines below');
+  eq(PS.parseLatex('\\State $a +\n  b$\n\\State $c$').nodes.length, 2, 'a formula still continues on the next line');
+}
+
+/* ---- LaTeX written by hand ---- */
+{
+  const rows = (source) => PS.buildRows(PS.parseLatex(source)).map((row) => row.text);
+  const to = ['\\kw{for} $i = 1$ \\kw{to} $n$'];
+  ['$i = 1 \\to n$', '$i \\gets 1 \\To n$', '$i = 1 \\text{ to } n$', '$i = 1$ \\To $n$'].forEach((head) => eq(rows(`\\For{${head}}\n\\EndFor`), to, `for head ${head}`));
+  eq(rows('\\For{$i = n \\DownTo 1$}\n\\EndFor'), ['\\kw{for} $i = n$ \\kw{downto} $1$'], 'downto inside one formula');
+  eq(rows('\\If{$x$} \\State \\Return $y$ \\EndIf \\State $z$'), rows('\\If{$x$}\n\\Return $y$\n\\EndIf\n\\State $z$'), 'several statements on one line');
+  eq(rows('\\begin{algorithmic}[1] \\State $a$ \\end{algorithmic}'), ['$a$'], 'environment and statement on one line');
+  eq(rows('% a note\n\\State $a$'), ['$a$'], 'a % line is not part of the algorithm');
+  eq(PS.serializeLatex(PS.parseLatex('% a note\n\\State $a$')).includes('% a note'), true, '… but is kept in the source');
+}
+
+/* ---- export ---- */
+{
+  const tex = PS.exportLatex({ caption: '100% a_b & c, 5%$x_1$, \\ref{a_b}, 5\\%', nodes: [PS.node('state', { text: 'x', textMath: true, comment: 'a_b #1' })] });
+  eq(tex.includes('\\caption{100\\% a\\_b \\& c, 5\\%$x_1$, \\ref{a_b}, 5\\%}'), true, 'title escaped for LaTeX');
+  eq(tex.includes('\\Comment{a\\_b \\#1}'), true, 'comment escaped for LaTeX');
+}
+
 done();
