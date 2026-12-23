@@ -104,4 +104,22 @@ ok(!['', '12', 'red', '1.2 em', 'calc(1em)'].some((v) => CSS_LENGTH.test(v)), 'i
   eq(insert('- x\nz', 0, 3), [['- x', '  ```pseudo', '  a', '  ```', 'z'], 4, 0], 'list: the cursor is below the block');
 }
 
+// the blocks of a note are kept between lookups, until its text changes
+{
+  let text = '```pseudo\n\\State a\n```\n\n```js\nx\n```';
+  let line = 1;
+  const editor = { getValue: () => text, getCursor: () => ({ line, ch: 0 }), getSelection: () => '' };
+  const at = () => { const fence = Main.prototype.fenceAtCursor(editor); return fence && fence.source; };
+  const convert = () => { const found = Main.prototype.convertibleAt(editor); return found && found.text; };
+  eq([at(), convert()], ['\\State a', null], 'block at the cursor');
+  line = 5;
+  eq([at(), convert(), convert()], [null, 'x', 'x'], 'another line, same text');
+  text = `new\n${text.replace('x', 'y')}`;
+  line = 6;
+  eq([at(), convert()], [null, 'y'], 'edited text is read again');
+  text = 'no code';
+  line = 0;
+  eq([at(), convert()], [null, null], 'a note without blocks');
+}
+
 done();

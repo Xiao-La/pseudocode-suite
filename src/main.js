@@ -93,6 +93,19 @@ function codeFences(lines) {
   return fences;
 }
 
+/**
+ * The code blocks of the editor's note. The command palette and the menus ask several times
+ * in a row, so the answer is kept until the text changes.
+ */
+let scanned = { text: '', fences: [] };
+function editorFences(editor) {
+  const text = editor.getValue();
+  if (text !== scanned.text) {
+    scanned = { text, fences: /```|~~~/.test(text) ? codeFences(text.split(/\r?\n/)) : [] };
+  }
+  return scanned.fences;
+}
+
 /** The ```pseudo blocks. */
 const scanFences = (lines) => codeFences(lines).filter((fence) => fence.info === 'pseudo');
 
@@ -107,9 +120,9 @@ function locateFence(lines, source, hint) {
 }
 
 /** The code block of any language around `line`, with its `language`; null when there is none. */
-function codeFenceAt(lines, line) {
-  const fence = codeFences(lines).find((candidate) => candidate.start <= line && line <= candidate.end);
-  return fence ? Object.assign(fence, { language: fence.info.split(/\s/)[0].toLowerCase() }) : null;
+function codeFenceAt(lines, line, fences = codeFences(lines)) {
+  const fence = fences.find((candidate) => candidate.start <= line && line <= candidate.end);
+  return fence ? Object.assign({}, fence, { language: fence.info.split(/\s/)[0].toLowerCase() }) : null;
 }
 
 /** Replacement lines for a fence's content, re-applying its prefix. */
@@ -472,7 +485,7 @@ class PseudocodeSuitePlugin extends Plugin {
       const to = editor.getCursor('to');
       if (text.trim()) return { text, from, to, raw: editor.getRange(from, to) };
     }
-    const fence = codeFenceAt(editor.getValue().split(/\r?\n/), editor.getCursor().line);
+    const fence = codeFenceAt(null, editor.getCursor().line, editorFences(editor));
     if (!fence || fence.language === 'pseudo' || !fence.source.trim()) return null;
     return { text: fence.source, fence };
   }
@@ -505,8 +518,7 @@ class PseudocodeSuitePlugin extends Plugin {
   fenceAtCursor(editor) {
     if (!editor) return null;
     const { line } = editor.getCursor();
-    const lines = editor.getValue().split(/\r?\n/);
-    return scanFences(lines).find((fence) => fence.start <= line && line <= fence.end) || null;
+    return editorFences(editor).find((fence) => fence.info === 'pseudo' && fence.start <= line && line <= fence.end) || null;
   }
 
   openEditorFence(editor, fence, view) {

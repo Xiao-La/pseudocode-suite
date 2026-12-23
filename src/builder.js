@@ -1290,17 +1290,32 @@
       this.buildIndex();
       if (this.selected && !this.index.has(this.selected.id)) this.selected = null;
       const scroll = this.listEl.scrollTop;
-      this.listEl.empty();
+      this.oldRows = this.rows || new Map();
+      this.rows = new Map();
+      const order = [];
+      this.order = order; // filled by renderRow
       if (!this.model.nodes.length) {
-        const empty = this.listEl.createDiv({
+        const empty = createDiv({
           cls: 'pb-empty',
           text: T('Empty. Click here (or press Enter in the title) and start typing: if x > 0, for i = 1 to n, return x … — or paste pseudocode (Python, C, CLRS or LaTeX).'),
         });
         empty.addEventListener('click', () => this.focusFirstLine());
+        order.push(empty);
       }
       this.renderNodes(this.model.nodes, 0);
+      // Only the rows that changed touch the page.
+      const wanted = new Set(order);
+      Array.from(this.listEl.children).forEach((element) => {
+        if (!wanted.has(element)) element.remove();
+      });
+      let at = this.listEl.firstElementChild;
+      order.forEach((element) => {
+        if (element === at) at = at.nextElementSibling;
+        else this.listEl.insertBefore(element, at);
+      });
       this.listEl.scrollTop = scroll;
       if (this.selected) this.select(this.selected.id, this.selected.slot);
+      else this.select(null);
       this.showRange();
       if (this.pendingFocus) {
         const key = this.pendingFocus;
@@ -1310,6 +1325,8 @@
         const input = this.listEl.querySelector(`[data-focus="${CSS.escape(key)}"]`);
         if (input) {
           input.focus();
+          const { id, slot } = input.closest('.pb-row').dataset;
+          this.select(id, slot); // no focus event when it had the focus already
           // A position (or 'end') keeps typing flowing; a new empty field is selected.
           if (caret != null && input.setSelectionRange) {
             const at = caret === 'end' ? input.value.length : Math.min(caret, input.value.length);
@@ -1378,12 +1395,30 @@
      * branch); `slot` says which if segment the row heads.
      */
     renderRow({ node, depth, chip, parts, slot, kind = 'node', target = node, comment }) {
-      const element = this.listEl.createDiv('pb-row');
+      const key = `${node.id}:${kind}:${slot != null ? slot : ''}`;
+      const meta = metaAccess({ node, slot, kind });
+      const shown = JSON.stringify([
+        node.type, depth, chip, parts, this.collapsed.has(node.id),
+        parts.map((part) => (part.select ? target[part.select] || false : 0)),
+        meta.holder[PS.metaKey(meta.prefix, 'mark')], meta.holder[PS.metaKey(meta.prefix, 'label')],
+        !!comment && (comment.target[comment.key] != null || this.openComments.has(this.commentKey({ node, slot, comment }))),
+      ]);
+      const old = this.oldRows.get(key);
+      if (old && old.shown === shown && old.row.node === node && old.target === target
+        && old.row.inputs.every(([input, holder, name]) => input.value === (holder[name] || ''))) {
+        old.row.element.removeClass('pb-dragging', 'pb-drop-before', 'pb-drop-after', 'pb-drop-inside');
+        this.rows.set(key, old);
+        this.order.push(old.row.element);
+        return old.row.element;
+      }
+      const element = createDiv('pb-row');
+      this.order.push(element);
       element.dataset.id = node.id;
       element.dataset.kind = kind;
       if (slot != null) element.dataset.slot = String(slot);
       element.setCssProps({ '--pb-depth': String(depth) });
-      const row = { node, slot, kind, comment, element };
+      const row = { node, slot, kind, comment, element, inputs: [] }; // inputs: [element, object, key]
+      this.rows.set(key, { row, target, shown });
 
       const handle = element.createEl('span', {
         cls: 'pb-drag',
@@ -1458,6 +1493,7 @@
         attr: { type: 'text', placeholder: part.placeholder || '', spellcheck: 'false' },
       });
       input.value = target[part.key] || '';
+      row.inputs.push([input, target, part.key]);
       input.dataset.focus = focusKey;
       if (part.key === 'name') input.addClass('pb-name');
       const markTex = () => {
@@ -1501,6 +1537,7 @@
         attr: { type: 'text', placeholder: T('trailing comment'), spellcheck: 'false' },
       });
       input.value = target[key] || '';
+      row.inputs.push([input, target, key]);
       input.dataset.focus = `comment:${id}`;
       input.addEventListener('input', () => {
         this.beginTyping(input.dataset.focus);
