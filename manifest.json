@@ -1,7 +1,7 @@
 {
   "id": "pseudocode-suite",
   "name": "Pseudocode Suite",
-  "version": "2.5.1",
+  "version": "2.5.2",
   "minAppVersion": "1.4.0",
   "description": "Write algorithms and pseudocode in CLRS textbook style without writing LaTeX. Type or paste code into a visual builder, get numbered, typeset blocks, and copy them as LaTeX.",
   "author": "xiao-la",
