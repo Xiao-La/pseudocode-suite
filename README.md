@@ -2,6 +2,8 @@
 
 Write algorithms the way *Introduction to Algorithms* (CLRS) prints them, without fighting LaTeX.
 
+![Typing insertion sort into the builder: each line becomes a block while the typeset preview updates, then the result is saved into the note](docs/images/demo.gif)
+
 - **Renders** ` ```pseudo ` code blocks (an algorithmicx-style LaTeX subset) in CLRS typography: bold keywords, numbered lines, small-caps procedure names and constants, aligned `//` comments, Computer Modern fonts.
 - **Builds** them visually. Type `if x > 0`, `for i = 1 to n` or `else` and the line becomes the block you meant. Paste pseudocode from anywhere (Python, C, CLRS with line numbers, LaTeX) and it is parsed into rows. A live preview shows the result.
 - **Edits** any existing block in place, including blocks inside callouts, quotes and Canvas cards.

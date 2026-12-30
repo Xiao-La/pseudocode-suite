@@ -2,6 +2,8 @@
 
 像《算法导论》（CLRS）那样写算法，而不用和 LaTeX 较劲。
 
+![在搭建器里输入插入排序：每一行变成对应的块，排版预览同步更新，最后保存进笔记](docs/images/demo.gif)
+
 - **渲染** ` ```pseudo ` 代码块（algorithmicx 风格的 LaTeX 子集），排版同 CLRS：关键字粗体、行号、过程名和常量用小型大写、`//` 注释对齐、Computer Modern 字体。
 - **可视化搭建**：打 `if x > 0`、`for i = 1 to n`、`else`，这一行就变成对应的块；从任何地方粘贴伪代码（Python、C、带行号的 CLRS、LaTeX）会自动解析成行。右侧实时预览。
 - **就地编辑**已有的块，callout、引用和 Canvas 卡片里的块也可以。
