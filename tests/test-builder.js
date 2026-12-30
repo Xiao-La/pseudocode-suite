@@ -252,6 +252,11 @@ const lastState = (modal) => {
   const fn = m.model.nodes[0];
   type(m, fn, 'Max-Heapify(', { key: 'name' });
   eq([fn.name, m.pendingFocus], ['Max-Heapify', `${fn.id}::args`], '"(" after the name moves on to the arguments');
+  type(m, fn, 'A, f(i', { key: 'args' });
+  type(m, fn, 'A, f(i)', { key: 'args' });
+  eq(fn.args, 'A, f(i)', 'a ")" with its "(" stays');
+  type(m, fn, 'A, f(i))', { key: 'args' });
+  eq([fn.args, m.pendingFocus], ['A, f(i)', `${fn.id}::args`], 'the ")" that closes the header is not doubled');
   const m2 = open(EMPTY);
   type(m2, m2.model.nodes[0], 'procedure Merge(A, p, q, r)');
   eq([m2.model.nodes[0].name, m2.model.nodes[0].args], ['Merge', 'A, p, q, r'], 'whole header at once');

@@ -1024,6 +1024,7 @@
      * - `else …` / `else if …` join the if above, `until …` closes the repeat;
      * - ` to ` / ` downto ` splits a for head, `in` / `each` makes it a for-each;
      * - `(` after a procedure name moves on to its arguments;
+     * - the `)` that ends those arguments is already drawn after the box, so it is not added;
      * - ` // ` starts the trailing comment.
      */
     typedShortcut(row, target, part, value, previous) {
@@ -1095,6 +1096,15 @@
         this.mutate(() => {
           node.name = signature.name;
           if (signature.args) Object.assign(node, { args: PS.normalizeOperators(signature.args), argsMath: !hasCjk(signature.args) });
+          this.pendingFocus = `${node.id}::args`;
+          this.pendingCaret = 'end';
+        });
+        return true;
+      }
+      if ((node.type === 'function' || node.type === 'call') && part.key === 'args' && value === `${previous})`
+        && value.split(')').length > value.split('(').length) {
+        this.mutate(() => {
+          node.args = previous;
           this.pendingFocus = `${node.id}::args`;
           this.pendingCaret = 'end';
         });
