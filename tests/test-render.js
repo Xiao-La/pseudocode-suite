@@ -208,4 +208,18 @@ ok(PS.parseInline(andRow).some((t) => t.type === 'text' && t.value.trim() === 'a
   ok(refBefore[0].text === 'see 2', 'forward \\ref', refBefore[0].text);
 }
 
+// \mathbf reaches MathJax: bold matrices and vectors.
+{
+  const texOf = (src) => PS.parseInline(rowsOf(src)[0].text).filter((t) => t.type === 'math').map((t) => t.value).join(' | ');
+  const assign = texOf('\\State $W = \\mathbf{M}_R$');
+  ok(/^W .*\\mathbf\{M\}_R$/.test(assign), 'bold matrix in a statement', assign);
+  ok(texOf('\\State $\\mathbf{x}^{\\top}\\mathbf{y}$') === '\\mathbf{x}^{\\top}\\mathbf{y}', 'bold vectors side by side');
+  ok(texOf('\\State $\\textbf{M}_R$') === '\\mathbf{M}_R', 'bold with \\textbf too');
+  // A constant inside braces stays in the formula: cutting there leaves two broken halves.
+  ok(texOf('\\State $x_{MAX}$') === 'x_{\\mathrm{MAX}}', 'constant in a subscript', texOf('\\State $x_{MAX}$'));
+  ok(texOf('\\State $\\left( NIL \\right)$') === '\\left( \\mathrm{NIL} \\right)', 'constant between \\left and \\right');
+  const head = rowsOf('\\Procedure{Roy-Warshall}{$\\mathbf{M}_R$}\n\\EndProcedure')[0].text;
+  ok(head === '\\fn{Roy-Warshall}($\\mathbf{M}_R$)', 'bold matrix in the arguments', head);
+}
+
 done();

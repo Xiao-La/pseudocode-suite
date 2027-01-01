@@ -88,12 +88,23 @@
   const GETS = String.raw`\mathrel{\mkern1.8mu{=}\mkern1.8mu}`;
   const STARTS_WITH_OP = new RegExp(`^\\s*${EDGE_OP}`);
 
+  /** Inside braces, \left…\right or an environment, where a formula cannot be cut. */
+  function isNested(before) {
+    let depth = 0;
+    for (const [token] of before.matchAll(/\\(?:left|right|begin|end)(?![A-Za-z])|\\[\s\S]|[{}]/g)) {
+      if (token === '{' || token === '\\left' || token === '\\begin') depth += 1;
+      else if (token === '}' || token === '\\right' || token === '\\end') depth -= 1;
+    }
+    return depth > 0;
+  }
+
   function splitConstants(tex, prose) {
     const tokens = [];
     let last = 0;
     let previousConstant = false;
     const pushMath = (piece, nextConstant) => {
-      let value = piece.trim();
+      let value = piece.trim()
+        .replace(/\\textsc\{([A-Za-z]+)\}/g, (all, word) => `\\mathrm{${/[A-Z]/.test(word) ? word : word.toUpperCase()}}`);
       if (!value) return;
       if (previousConstant && STARTS_WITH_OP.test(value)) value = `{}${value}`;
       if (nextConstant && ENDS_WITH_OP.test(value)) value = `${value}{}`;
@@ -103,6 +114,7 @@
     };
     CONSTANT_TEX.lastIndex = 0;
     for (let match; (match = CONSTANT_TEX.exec(tex));) {
+      if (isNested(tex.slice(0, match.index))) continue;
       pushMath(tex.slice(last, match.index), true);
       // \textsc{...} as written (\textsc{Evaluate} keeps its capital); legacy \text{NIL} → nil.
       tokens.push({ type: 'constant', value: match[1] || match[2].toLowerCase() });

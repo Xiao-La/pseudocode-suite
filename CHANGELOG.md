@@ -1,5 +1,18 @@
 # Changelog
 
+## 2.5.3
+
+Formulas are kept as you wrote them when a block is rendered, or opened and saved in the builder:
+
+- Bold symbols (`\mathbf{M}`, `\textbf{M}`) stay bold.
+- Matrices and `cases` no longer lose their line breaks or break the environment name.
+- Upright single letters (`\mathrm{d}x`, `A^{\mathrm{T}}`), neighbouring symbols (`\mathit{A}\mathit{x}`) and spaces (`\,`) are kept.
+- `\mathcal{AB}`, `\boldsymbol{ab}`, `\operatorname*{argmax}` and `\textcolor{red}{x}` no longer have their contents rewritten.
+- An all-caps name inside braces (`x_{MAX}`) no longer splits the formula.
+- A subscript after a longer name (`\mathrm{key}_1`, `dist_{ij}`) is a subscript, and the name is italic.
+- `||x||` is a norm, and `x<-1` in a condition is a comparison instead of an assignment.
+- `\For{$i = 1$ $\mathbf{to}$ $n$}` is read as a for loop with two bounds; saving it used to break the line.
+
 ## 2.5.2
 
 - Typing `procedure Insertion-Sort(A, n)` in the builder no longer leaves a second `)` after the arguments.

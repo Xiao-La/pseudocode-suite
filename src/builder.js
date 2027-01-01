@@ -12,6 +12,8 @@
   const activeDoc = () => (typeof activeDocument !== 'undefined' ? activeDocument : document);
 
   const hasCjk = (value) => /[一-鿿]/.test(String(value));
+  // In a condition `x<-1` compares; anywhere else `<-` assigns.
+  const normalizeField = (key, value) => (key === 'cond' || key === 'until' ? PS.normalizeCondition(value) : PS.normalizeOperators(value));
   const hasTex = (value) => /[\\$]/.test(String(value || ''));
 
   /** Put text on the clipboard and say so. */
@@ -1005,7 +1007,7 @@
      */
     fieldInput(row, target, part, value, previous, composing) {
       if (part.math) {
-        target[part.key] = PS.normalizeOperators(value);
+        target[part.key] = normalizeField(part.key, value);
         // Decided from the current text each time, so clearing the field or a stray CJK
         // character does not lock it into plain text; only source prose stays prose.
         if (!target[`${part.key}Prose`]) target[`${part.key}Math`] = !hasCjk(value);
@@ -1036,7 +1038,7 @@
         const text = value.slice(0, at).trimEnd();
         const note = value.slice(at).replace(/^\s*\/\/\s?/, '');
         this.mutate(() => {
-          target[part.key] = PS.normalizeOperators(text);
+          target[part.key] = normalizeField(part.key, text);
           row.comment.target[row.comment.key] = note;
           const id = this.commentKey(row);
           this.openComments.add(id);
@@ -1145,7 +1147,7 @@
             if (carry != null) ifNode.elseComment = carry;
             this.focusNew(first, 'end');
           } else {
-            const branch = { cond: PS.normalizeOperators(fields.cond || ''), condMath: !hasCjk(fields.cond), body: followers };
+            const branch = { cond: PS.normalizeCondition(fields.cond || ''), condMath: !hasCjk(fields.cond), body: followers };
             if (carry != null) branch.comment = carry;
             ifNode.branches.push(branch);
             this.selected = { id: ifNode.id, slot: ifNode.branches.length - 1 };
@@ -1163,7 +1165,7 @@
         const owner = this.index.get(parent.id);
         this.mutate(() => {
           const followers = info.array.splice(info.index).slice(1);
-          Object.assign(parent, { until: PS.normalizeOperators(fields.cond || ''), untilMath: !hasCjk(fields.cond) });
+          Object.assign(parent, { until: PS.normalizeCondition(fields.cond || ''), untilMath: !hasCjk(fields.cond) });
           if (carry != null) parent.untilComment = carry;
           owner.array.splice(owner.index + 1, 0, ...followers);
           this.pendingFocus = `${parent.id}:until:until`;

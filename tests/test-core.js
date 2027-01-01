@@ -124,7 +124,7 @@ eq(PS.toMath('x = NIL'), '$x = \\textsc{nil}$', 'constant inside expression');
 eq(PS.normalizeOperators('a \\leq b \\land c \\gets d'), 'a <= b \\land c = d', 'aliases normalized, explicit \\land kept');
 eq(PS.normalizeOperators('a && b || c'), 'a and b or c', '&& and || are the words');
 eq(PS.texOperators('a <= b and not c'), 'a \\le  b \\text{ and } \\text{ not } c', 'ascii to tex, words stay roman words');
-eq(PS.fromMath('$\\mathrm{\\text{x}}$'), 'x', 'nested font groups unwrapped');
+eq(PS.fromMath('$\\mathrm{\\text{key}}$'), 'key', 'nested font groups unwrapped');
 
 // ---- natural call syntax: Name(args) in math fields ----
 eq(PS.toMath('Merge-Sort(A, p, r)'), '\\Call{Merge-Sort}{$A, p, r$}', 'bare call becomes \\Call');
@@ -427,6 +427,85 @@ eq(PS.toMath('sync'), '\\textbf{sync}', 'sync is bold');
   eq(rows('\\begin{algorithmic}[1] \\State $a$ \\end{algorithmic}'), ['$a$'], 'environment and statement on one line');
   eq(rows('% a note\n\\State $a$'), ['$a$'], 'a % line is not part of the algorithm');
   eq(PS.serializeLatex(PS.parseLatex('% a note\n\\State $a$')).includes('% a note'), true, '… but is kept in the source');
+}
+
+/* ---- \mathbf in math is a symbol, not a font to drop ---- */
+{
+  const saved = (source) => PS.serializeLatex(PS.parseLatex(source)).split('\n')[2].trim();
+  for (const line of [
+    '\\State $\\mathbf{M}_R$',
+    '\\State $\\mathbf{x}^{\\top}\\mathbf{y}$',
+    '\\State $W = \\mathbf{A}\\mathbf{x}$',
+    '\\State $\\mathbf{M}_{\\mathbf{R}}$',
+    '\\State $\\boldsymbol{M}_R$',
+    '\\State $\\mathbf{M}(i)$',
+    '\\State $W = \\mathbf{M}_R$',
+    '\\State let $\\mathbf{W}$ be a copy of $\\mathbf{M}_R$',
+    '\\State \\Call{Mul}{$\\mathbf{A}, n$}',
+    '\\Return $\\mathbf{M}$',
+    '\\Procedure{Roy-Warshall}{$\\mathbf{M}_R$}',
+    '\\If{$\\mathbf{x}[i] == 0$ and $\\mathbf{y}[i] > 1$}',
+    '\\ForAll{$\\mathbf{x} \\in S$}',
+    '\\For{$\\mathbf{x} = 1$ \\To $\\mathbf{n}$}',
+  ]) eq(saved(line), line, `kept: ${line}`);
+  eq(PS.parseLatex('\\State $W = \\mathbf{M}_R$').nodes[0].text, 'W = \\mathbf{M}_R', 'the builder shows \\mathbf');
+  // What the builder saves after the line was edited there.
+  eq(PS.toMath('W2 = \\mathbf{M}_R + key'), '$W_2 = \\mathbf{M}_R + \\mathit{key}$', 'edited line keeps \\mathbf');
+  eq(PS.callsToPlain('\\Call{Mul}{$\\mathbf{A}$}'), null, 'a call with \\mathbf stays LaTeX');
+  eq(saved('\\State $\\mathrm{key} + \\mathit{size}$'), '\\State $\\mathit{key} + \\mathit{size}$', '\\mathrm and \\mathit still unwrapped');
+  eq(saved('\\State $a \\mathbf{and} b$'), '\\State $a$ and $b$', 'a bold logic word is still the word');
+  for (const [word, command] of [['to', '\\To'], ['downto', '\\DownTo']]) {
+    for (const head of [`$i = 1$ $\\mathbf{${word}}$ $n$`, `$i = 1 \\mathbf{${word}} n$`, `$i = 1$ \\mathbf{${word}} $n$`, `$i = 1$ $\\text{ ${word} }$ $n$`, `$i = 1$ $\\textbf{${word}}$ $n$`]) {
+      eq(saved(`\\For{${head}}`), `\\For{$i = 1$ ${command} $n$}`, `for head ${head}`);
+    }
+  }
+}
+
+/* ---- math a save must not change ---- */
+{
+  const saved = (math, head = 'State') => PS.serializeLatex(PS.parseLatex(`\\${head}{$${math}$}`.replace('\\State{', '\\State ').replace(/^(\\State .*)\}$/, '$1'))).split('\n')[2].trim();
+  for (const math of String.raw`\textbf{M}_R
+\textbf{x}^{\top}\textbf{y}
+W = \textbf{A} \textbf{x}
+\mathbf{AB_{1}}
+\mathit{A}\mathit{x}
+\mathrm{A}\mathrm{x}
+\mathrm{key}x
+2\mathrm{key}
+A^{\mathrm{T}}
+\int f(x) \, \mathrm{d}x
+\textsf{A}
+\mathcal{AB}
+\mathfrak{ab}
+\boldsymbol{ab}
+\operatorname*{argmax}_{x} f(x)
+\begin{bmatrix} a & b \\ c & d \end{bmatrix}
+\begin{cases} a & x > 0 \\ b & \text{otherwise} \end{cases}
+\textcolor{red}{x}
+a \, b
+a \ b
+\texttt{ab}\ x
+\texttt{a\_b}
+\mathit{a\_b}
+\mathit{heap\_size}
+\mathit{heap\_size} \cdot 2
+a\_b \cdot c
+\mathit{key}_1
+\mathit{dist}_{\mathit{ij}}
+\lVert x \rVert
+\mathrm{exchange}\ A[i]\ \mathrm{with}\ A[j]`.split('\n')) eq(saved(math), `\\State $${math}$`, `kept: ${math}`);
+
+  eq(saved('\\mathrm{key}_1'), '\\State $\\mathit{key}_1$', 'a subscript after a name is no snake_case name');
+  eq(saved('\\mathrm{key}_i'), '\\State $\\mathit{key}_{i}$', '… a letter neither');
+  eq(saved('x \\in\\mathrm{Adj}'), '\\State $x \\in \\mathit{Adj}$', 'an unwrapped name does not join the command before it');
+  eq(saved('||x - y||'), '\\State $\\lVert x - y \\rVert$', '||x|| is a norm');
+  eq(saved('a || b || c'), '\\State $a$ or $b$ or $c$', 'a || b is still or');
+  eq(saved('\\textbf{not}\\mathrm{empty}'), '\\State not $\\mathit{empty}$', 'bold not right before a name');
+  eq(PS.serializeLatex(PS.parseLatex('\\If{$x<-1$}\n\\EndIf')).split('\n')[2].trim(), '\\If{$x< -1$}', 'x<-1 is a test in a condition');
+  eq(saved('x<-1'), '\\State $x=1$', '… and an assignment in a statement');
+  ok(/x ?< -1/.test(JSON.stringify(PS.parsePlain('while x<-1:\n    x = x + 1'))), 'pasted x<-1 in a condition');
+  eq(PS.normalizeCondition('a <- b'), 'a < - b', 'normalizeCondition');
+  eq(PS.toMath('dist_{ij}'), '$\\mathit{dist}_{\\mathit{ij}}$', 'a typed name before a subscript is italic');
 }
 
 /* ---- export ---- */
